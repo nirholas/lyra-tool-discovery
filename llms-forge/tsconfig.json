@@ -1,6 +1,10 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -18,10 +22,24 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@llm-energy/core": ["./packages/core/src/index.ts"]
-    }
+      "@/*": [
+        "./src/*"
+      ],
+      "@llm-energy/core": [
+        "./packages/core/src/index.ts"
+      ]
+    },
+    "target": "ES2017"
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "mcp-server", "docs-site"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "mcp-server",
+    "docs-site"
+  ]
 }
