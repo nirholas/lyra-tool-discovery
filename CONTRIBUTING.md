@@ -47,14 +47,13 @@ This project and everyone participating in it is governed by our commitment to p
 git clone https://github.com/YOUR_USERNAME/lyra-tool-discovery.git
 cd lyra-tool-discovery
 
-# Install dependencies
-pnpm install
+# Install dependencies from the lockfile
+pnpm install --frozen-lockfile
 
-# Copy environment template
-cp .env.example .env
-
-# Edit .env with your API keys
+# Export an API key in your shell (Lyra does not read .env files)
 # At minimum, set OPENAI_API_KEY or ANTHROPIC_API_KEY
+# .env.example lists every variable Lyra reads
+export OPENAI_API_KEY="sk-..."
 ```
 
 ### Running in Development

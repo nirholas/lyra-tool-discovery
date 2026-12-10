@@ -26,7 +26,7 @@ export default defineConfig({
         items: [
           { text: 'github-to-mcp', link: 'https://github.com/nirholas/github-to-mcp' },
           { text: 'plugin.delivery', link: 'https://plugin.delivery' },
-          { text: 'SperaxOS', link: 'https://github.com/nirholas/SperaxOS' },
+          { text: 'SperaxOS', link: 'https://sperax.io' },
         ]
       }
     ],
@@ -100,7 +100,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'Released under the MIT License.',
+      message: 'Copyright nirholas. All rights reserved. See the LICENSE file.',
       copyright: 'Copyright © 2024-present nirholas'
     },
 

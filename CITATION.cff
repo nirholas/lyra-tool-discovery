@@ -2,15 +2,17 @@ cff-version: 1.2.0
 message: "If you use lyra-tool-discovery, please cite it as below."
 type: software
 title: "lyra-tool-discovery"
-abstract: "AI powered automation toolkit which acts as an agent that discovers MCP servers for you. Point it at GitHub/npm/configure your own discovery, let GPT or Claude analyze the API or MCP or any tool, get ready-to-ship plugin configs. Zero manual work."
+abstract: "A CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP servers, asks an OpenAI or Anthropic model to classify each one, and generates plugin.delivery plugin configurations."
 authors:
   - alias: nirholas
     name: nirholas
 repository-code: "https://github.com/nirholas/lyra-tool-discovery"
-url: "https://github.com/nirholas/lyra-tool-discovery"
-license: MIT
-version: "1.0.0"
-date-released: "2026-02-11"
+url: "https://lyra-tool-discovery.modelcontextprotocol.name"
+repository-artifact: "https://www.npmjs.com/package/@nirholas/lyra-tool-discovery"
+version: "0.1.4"
+date-released: "2026-12-10"
 keywords:
-  - open-source
-  - nirholas
+  - mcp
+  - model-context-protocol
+  - tool-discovery
+  - cli
