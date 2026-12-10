@@ -17,8 +17,10 @@ lyra-discover discover [options]
 | Option | Alias | Type | Default | Description |
 |--------|-------|------|---------|-------------|
 | `--sources` | `-s` | string | `github,npm` | Comma-separated sources |
-| `--limit` | `-l` | number | `5` | Max tools to discover |
+| `--limit` | `-l` | number | `5` | Max tools to discover from each source and to analyze |
+| `--max-age` | `-a` | number | `12` | Maximum age in months for GitHub repositories (by last push) |
 | `--dry-run` | `-d` | boolean | `false` | List tools without AI analysis |
+| `--json` | `-j` | boolean | `false` | Print the results as a JSON array on stdout; progress logs go to stderr |
 | `--provider` | `-p` | string | auto | AI provider: `openai` or `anthropic` |
 | `--model` | `-m` | string | auto | AI model to use |
 
@@ -127,6 +129,7 @@ lyra-discover analyze-repo <owner> <repo> [options]
 
 | Option | Alias | Type | Default | Description |
 |--------|-------|------|---------|-------------|
+| `--json` | `-j` | boolean | `false` | Print the result as JSON on stdout; progress logs go to stderr |
 | `--provider` | `-p` | string | auto | AI provider |
 | `--model` | `-m` | string | auto | AI model |
 
@@ -137,7 +140,7 @@ lyra-discover analyze-repo <owner> <repo> [options]
 lyra-discover analyze-repo modelcontextprotocol servers
 
 # Use specific provider
-lyra-discover analyze-repo anthropics anthropic-quickstarts \
+lyra-discover analyze-repo modelcontextprotocol servers \
   --provider openai --model gpt-4o
 ```
 
@@ -184,6 +187,7 @@ lyra-discover analyze-npm <package> [options]
 
 | Option | Alias | Type | Default | Description |
 |--------|-------|------|---------|-------------|
+| `--json` | `-j` | boolean | `false` | Print the result as JSON on stdout; progress logs go to stderr |
 | `--provider` | `-p` | string | auto | AI provider |
 | `--model` | `-m` | string | auto | AI model |
 
@@ -197,7 +201,7 @@ lyra-discover analyze-npm @modelcontextprotocol/server-filesystem
 lyra-discover analyze-npm mcp-server-sqlite
 
 # With specific model
-lyra-discover analyze-npm @anthropics/mcp-server \
+lyra-discover analyze-npm @modelcontextprotocol/server-github \
   --provider anthropic --model claude-sonnet-4-20250514
 ```
 
@@ -308,30 +312,33 @@ Standard Templates:
 
 ## Error Handling
 
+Failed commands print `Error: <message>` to stderr and exit with code 1.
+
 ### Missing API Key
 
 ```bash
-lyra-discover discover
-# Error: No API key found. Set OPENAI_API_KEY or ANTHROPIC_API_KEY
+lyra-discover analyze-npm @modelcontextprotocol/server-github
+# Error: Missing or invalid API key for anthropic. Set ANTHROPIC_API_KEY environment variable.
 ```
+
+`discover --dry-run` needs no API key.
 
 ### Repository Not Found
 
 ```bash
 lyra-discover analyze-repo nonexistent fake-repo
-# 🔍 Fetching nonexistent/fake-repo...
+# Fetching nonexistent/fake-repo...
 # Repository not found
 ```
 
-### Rate Limit
+The command exits with code 1.
 
-```bash
-lyra-discover discover --limit 100
-# Error: GitHub API rate limit exceeded. Set GITHUB_TOKEN for higher limits.
-```
+### GitHub Rate Limit
+
+Without `GITHUB_TOKEN`, GitHub search allows only a few requests per minute. When it is exceeded, `discover` logs `Search failed for "<query>"` with GitHub's 403 message and continues with the next query. Set `GITHUB_TOKEN` to raise the limit.
 
 ## Next Steps
 
-- [Configuration](/cli/configuration) - Config file reference
+- [Configuration](/cli/configuration) - Environment variables and flags
 - [Output Formats](/cli/output) - Working with JSON output
 - [Examples](/examples/) - Real-world examples

@@ -161,7 +161,7 @@ Config: {
 
 Before running examples, ensure you have:
 
-- [ ] Node.js 18+ installed
+- [ ] Node.js 22.20+ or 24.5+ installed
 - [ ] pnpm (or npm/yarn) installed
 - [ ] AI API key configured:
   - `OPENAI_API_KEY` for OpenAI

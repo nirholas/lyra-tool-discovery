@@ -29,7 +29,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       
       - name: Setup pnpm
         uses: pnpm/action-setup@v3
@@ -44,7 +44,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources github,npm \
             --limit ${{ github.event.inputs.limit || '20' }} \
             > results.json 2> logs.txt
@@ -101,7 +101,7 @@ jobs:
       
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       
       - uses: pnpm/action-setup@v3
         with:
@@ -115,7 +115,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources github,npm \
             --limit 50 \
             > all-tools.json 2>/dev/null
@@ -243,7 +243,7 @@ jobs:
       
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       
       - name: Install
         run: npm i -g @nirholas/lyra-tool-discovery
@@ -253,7 +253,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources ${{ matrix.source }} \
             --limit ${{ inputs.limit_per_source }} \
             > results-${{ matrix.source }}.json 2>/dev/null
@@ -301,7 +301,7 @@ jobs:
       
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       
       - uses: pnpm/action-setup@v3
         with:
@@ -337,7 +337,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p .cache
-          lyra-discover discover --limit 20 > results.json 2>/dev/null
+          lyra-discover discover --json --limit 20 > results.json 2>/dev/null
           
           # Save tool IDs to cache
           jq -r '.[].tool.id' results.json >> .cache/known-tools.txt
@@ -363,7 +363,7 @@ Set secrets at: **Settings → Secrets and variables → Actions → New reposit
   env:
     AI_MODEL: claude-3-haiku-20240307  # Cheapest
     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-  run: lyra-discover discover --limit 100 > results.json
+  run: lyra-discover discover --json --limit 100 > results.json
 ```
 
 ### Error Notifications

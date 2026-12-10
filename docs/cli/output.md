@@ -57,19 +57,19 @@ Each discovery result is a JSON object:
 ### Save to File
 
 ```bash
-lyra-discover discover --sources github --limit 10 > results.json
+lyra-discover discover --json --sources github --limit 10 > results.json
 ```
 
 ### Append to File
 
 ```bash
-lyra-discover discover --sources npm --limit 5 >> results.json
+lyra-discover discover --json --sources npm --limit 5 >> results.json
 ```
 
 ### Redirect Errors
 
 ```bash
-lyra-discover discover --limit 10 > results.json 2> errors.log
+lyra-discover discover --json --limit 10 > results.json 2> errors.log
 ```
 
 ## Working with jq
@@ -94,7 +94,7 @@ choco install jq
 #### List tool names
 
 ```bash
-lyra-discover discover --limit 10 2>/dev/null | jq -r '.[].tool.name'
+lyra-discover discover --json --limit 10 2>/dev/null | jq -r '.[].tool.name'
 ```
 
 Output:
@@ -107,21 +107,21 @@ mcp-server-sqlite
 #### Filter by template
 
 ```bash
-lyra-discover discover --limit 20 2>/dev/null \
+lyra-discover discover --json --limit 20 2>/dev/null \
   | jq '[.[] | select(.decision.template == "mcp-stdio")]'
 ```
 
 #### Extract Quick Import configs
 
 ```bash
-lyra-discover discover --limit 10 2>/dev/null \
+lyra-discover discover --json --limit 10 2>/dev/null \
   | jq '.[].generated.pluginConfig'
 ```
 
 #### Count by template
 
 ```bash
-lyra-discover discover --limit 50 2>/dev/null \
+lyra-discover discover --json --limit 50 2>/dev/null \
   | jq 'group_by(.decision.template) | map({template: .[0].decision.template, count: length})'
 ```
 
@@ -137,7 +137,7 @@ Output:
 #### Get specific fields
 
 ```bash
-lyra-discover discover --limit 10 2>/dev/null \
+lyra-discover discover --json --limit 10 2>/dev/null \
   | jq '[.[] | {name: .tool.name, template: .decision.template, url: .tool.sourceUrl}]'
 ```
 
@@ -157,7 +157,7 @@ Output:
 #### Generate MCP config for all STDIO tools
 
 ```bash
-lyra-discover discover --limit 20 2>/dev/null \
+lyra-discover discover --json --limit 20 2>/dev/null \
   | jq '{
       mcpServers: [
         .[] 
@@ -188,7 +188,7 @@ Output:
 #### Create CSV output
 
 ```bash
-lyra-discover discover --limit 10 2>/dev/null \
+lyra-discover discover --json --limit 10 2>/dev/null \
   | jq -r '["Name","Template","Source","URL"], (.[] | [.tool.name, .decision.template, .tool.source, .tool.sourceUrl]) | @csv'
 ```
 
@@ -203,7 +203,7 @@ Output:
 ### To github-to-mcp
 
 ```bash
-lyra-discover discover --limit 5 2>/dev/null \
+lyra-discover discover --json --limit 5 2>/dev/null \
   | jq '.[] | select(.decision.template | startswith("mcp-"))' \
   | github-to-mcp register
 ```
@@ -211,7 +211,7 @@ lyra-discover discover --limit 5 2>/dev/null \
 ### To a web API
 
 ```bash
-lyra-discover discover --limit 5 2>/dev/null \
+lyra-discover discover --json --limit 5 2>/dev/null \
   | jq -c '.[]' \
   | while read tool; do
       curl -X POST https://api.plugin.delivery/register \
@@ -223,7 +223,7 @@ lyra-discover discover --limit 5 2>/dev/null \
 ### To clipboard (macOS)
 
 ```bash
-lyra-discover analyze-repo owner repo 2>/dev/null \
+lyra-discover analyze-repo --json owner repo 2>/dev/null \
   | jq '.generated.pluginConfig' \
   | pbcopy
 ```
@@ -231,7 +231,7 @@ lyra-discover analyze-repo owner repo 2>/dev/null \
 ### To clipboard (Linux)
 
 ```bash
-lyra-discover analyze-repo owner repo 2>/dev/null \
+lyra-discover analyze-repo --json owner repo 2>/dev/null \
   | jq '.generated.pluginConfig' \
   | xclip -selection clipboard
 ```
@@ -257,7 +257,7 @@ lyra-discover discover --limit 5 >/dev/null
 ### Save both separately
 
 ```bash
-lyra-discover discover --limit 5 > results.json 2> logs.txt
+lyra-discover discover --json --limit 5 > results.json 2> logs.txt
 ```
 
 ## Formatting Options
@@ -271,13 +271,13 @@ JSON is pretty-printed by default when output to terminal.
 Use jq for compact output:
 
 ```bash
-lyra-discover discover --limit 5 2>/dev/null | jq -c '.'
+lyra-discover discover --json --limit 5 2>/dev/null | jq -c '.'
 ```
 
 ### Sorted Keys
 
 ```bash
-lyra-discover discover --limit 5 2>/dev/null | jq -S '.'
+lyra-discover discover --json --limit 5 2>/dev/null | jq -S '.'
 ```
 
 ## Integration Examples
@@ -288,7 +288,7 @@ lyra-discover discover --limit 5 2>/dev/null | jq -S '.'
 #!/bin/bash
 
 # Discover and process tools
-results=$(lyra-discover discover --limit 10 2>/dev/null)
+results=$(lyra-discover discover --json --limit 10 2>/dev/null)
 
 # Count results
 count=$(echo "$results" | jq length)

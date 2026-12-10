@@ -30,7 +30,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'pnpm'
       
       - name: Setup pnpm
@@ -47,7 +47,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources github,npm \
             --limit ${{ github.event.inputs.limit || '20' }} \
             > discovery-results.json
@@ -99,7 +99,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       
       - name: Install Dependencies
         run: npm install -g @nirholas/lyra-tool-discovery
@@ -118,7 +118,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources github,npm \
             --limit 50 \
             > all-discovered.json
@@ -265,7 +265,7 @@ Set secrets at: `Settings → Secrets and variables → Actions → New reposito
     fi
     
     # Run discovery
-    lyra-discover discover --limit 30 > results.json
+    lyra-discover discover --json --limit 30 > results.json
     
     # Update cache
     jq -r '.[].tool.id' results.json >> .cache/discovery/known-ids.txt
@@ -334,7 +334,7 @@ jobs:
     steps:
       - name: Discover from ${{ matrix.source }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources ${{ matrix.source }} \
             --limit ${{ matrix.limit }} \
             > results-${{ matrix.source }}.json
@@ -365,7 +365,7 @@ jobs:
   id: discover
   continue-on-error: true
   run: |
-    lyra-discover discover --limit 10 > results.json 2> errors.log
+    lyra-discover discover --json --limit 10 > results.json 2> errors.log
     
 - name: Handle Errors
   if: steps.discover.outcome == 'failure'

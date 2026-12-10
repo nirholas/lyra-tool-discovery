@@ -92,8 +92,7 @@ The CLI respects these environment variables:
 | Code | Meaning |
 |------|---------|
 | `0` | Success |
-| `1` | General error |
-| `2` | Invalid arguments |
+| `1` | Error, including invalid arguments, a missing API key, or a repository or package that was not found |
 
 ## Next Steps
 

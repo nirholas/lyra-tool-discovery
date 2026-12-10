@@ -18,7 +18,7 @@ This tutorial walks you through discovering MCP tools using Lyra Tool Discovery.
 
 Before starting, ensure you have:
 
-1. **Node.js 18+** installed
+1. **Node.js 22.20+ or 24.5+** installed
 2. **An AI API key** (OpenAI or Anthropic)
 3. **pnpm** (or npm/yarn)
 

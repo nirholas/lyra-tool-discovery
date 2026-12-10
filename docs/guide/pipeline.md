@@ -1,315 +1,70 @@
 # Pipeline Integration
 
-Lyra Tool Discovery is designed to integrate into larger automation pipelines, feeding discovered tools into downstream systems like github-to-mcp and plugin.delivery.
+Lyra Tool Discovery prints its results as JSON, so you can feed them to other tools. This page shows what the output looks like and how to hand a discovered repository to [github-to-mcp](https://www.npmjs.com/package/@nirholas/github-to-mcp), which turns a GitHub repository into an MCP server.
 
-## Full Pipeline Architecture
+Lyra itself only discovers and classifies. It does not install, publish or register anything.
 
-```mermaid
-flowchart TB
-    subgraph Discovery ["Discovery Phase"]
-        A[Lyra Discovery] --> B[GitHub Source]
-        A --> C[npm Source]
-        A --> D[Custom Sources]
-    end
-    
-    subgraph Analysis ["Analysis Phase"]
-        B --> E[AI Analyzer]
-        C --> E
-        D --> E
-        E --> F[Template Decision]
-    end
-    
-    subgraph Generation ["Generation Phase"]
-        F --> G{Template Type}
-        G -->|MCP| H[MCP Config]
-        G -->|OpenAPI| I[Plugin Scaffold]
-        G -->|Standard| J[Manifest]
-    end
-    
-    subgraph Deployment ["Deployment Phase"]
-        H --> K[github-to-mcp]
-        I --> K
-        J --> K
-        K --> L[plugin.delivery]
-        L --> M[SperaxOS Registry]
-    end
-```
+## What Lyra Produces
 
-## Pipeline Components
+`lyra-discover discover --json` writes one JSON array to stdout. Progress logs go to stderr, so a pipe or redirect receives clean JSON. Each element is a `DiscoveryResult`:
 
-### 1. Lyra Tool Discovery (You Are Here)
+| Field | Description |
+|-------|-------------|
+| `tool` | The discovered tool: `name`, `description`, `source` (`github` or `npm`), `sourceUrl`, and optional `repository`, `homepage`, `license` |
+| `decision.template` | The plugin.delivery template the AI chose, such as `mcp-stdio` or `mcp-http` |
+| `decision.reasoning` | Why the model chose that template |
+| `decision.config` | The generated plugin config |
+| `generated.pluginConfig` | The same config, under the key used by the library |
 
-Discovers and analyzes tools from GitHub, npm, and other sources.
+`--dry-run` skips the AI step, so it produces no results and `--json --dry-run` prints `[]`.
 
-**Input:** Configuration, source settings
-**Output:** JSON array of analyzed tools with template decisions
-
-### 2. github-to-mcp
-
-Transforms GitHub repositories into functional MCP servers.
-
-**Input:** Lyra discovery output
-**Output:** MCP server implementations
+## Save and Filter Results
 
 ```bash
-# Example: pipe Lyra output to github-to-mcp
-lyra-discover discover --sources github --limit 5 | github-to-mcp transform
+# Discover and save (needs an AI key and, ideally, GITHUB_TOKEN)
+lyra-discover discover --json --sources github,npm --limit 10 > discovered.json
+
+# Names and source URLs of the tools classified as MCP servers
+jq -r '.[] | select(.decision.template | startswith("mcp-")) | "\(.tool.name)\t\(.tool.sourceUrl)"' discovered.json
 ```
 
-### 3. plugin.delivery
+## Hand a Repository to github-to-mcp
 
-Registry and delivery platform for plugins.
-
-**Input:** Plugin manifests and configurations
-**Output:** Published plugins accessible to SperaxOS
-
-## Integration Patterns
-
-### Pattern 1: Direct JSON Piping
+github-to-mcp takes a GitHub URL:
 
 ```bash
-# Discover → Transform → Register
-lyra-discover discover --sources github,npm --limit 10 \
-  | jq '.[] | select(.decision.template == "mcp-stdio")' \
-  | github-to-mcp register
+npx -y @nirholas/github-to-mcp https://github.com/OWNER/REPO
 ```
 
-### Pattern 2: File-Based Pipeline
+To run it for every GitHub result in `discovered.json`:
 
 ```bash
-# Step 1: Discovery
-lyra-discover discover --sources github --limit 20 > discovered.json
-
-# Step 2: Filter and transform
-cat discovered.json \
-  | jq '[.[] | {name: .tool.name, template: .decision.template, config: .generated.pluginConfig}]' \
-  > filtered.json
-
-# Step 3: Register each tool
-for config in $(cat filtered.json | jq -c '.[]'); do
-  echo $config | github-to-mcp register
-done
+jq -r '.[] | select(.tool.source == "github") | .tool.sourceUrl' discovered.json \
+  | while read -r url; do npx -y @nirholas/github-to-mcp "$url"; done
 ```
 
-### Pattern 3: Programmatic Pipeline
+See `npx -y @nirholas/github-to-mcp --help` for its options and output location.
+
+## Use the Library
 
 ```typescript
 import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
-import { MCPTransformer } from '@nirholas/github-to-mcp';
-import { PluginRegistry } from '@nirholas/plugin-delivery-client';
 
-async function runPipeline() {
-  // 1. Discovery
-  const discovery = new ToolDiscovery({ provider: 'anthropic' });
-  const results = await discovery.discover({
-    sources: ['github', 'npm'],
-    limit: 50
-  });
-  
-  // 2. Filter for MCP tools
-  const mcpTools = results.filter(r => 
-    r.decision.template === 'mcp-http' || 
-    r.decision.template === 'mcp-stdio'
-  );
-  
-  // 3. Transform each tool
-  const transformer = new MCPTransformer();
-  const transformed = await Promise.all(
-    mcpTools.map(tool => transformer.transform(tool))
-  );
-  
-  // 4. Register with plugin.delivery
-  const registry = new PluginRegistry({ apiKey: process.env.PLUGIN_API_KEY });
-  for (const plugin of transformed) {
-    await registry.register(plugin);
-    console.log(`Registered: ${plugin.identifier}`);
-  }
+const discovery = new ToolDiscovery({ provider: 'anthropic' });
+const results = await discovery.discover({ sources: ['github', 'npm'], limit: 10 });
+
+const mcpTools = results.filter((r) => r.decision.template.startsWith('mcp-'));
+for (const { tool, decision } of mcpTools) {
+  console.log(tool.name, tool.sourceUrl, decision.template);
 }
 ```
 
-## Automation Strategies
+## Scheduled Runs
 
-### Scheduled Discovery
-
-Run discovery on a schedule to find new tools:
-
-```yaml
-# .github/workflows/discovery.yml
-name: Scheduled Discovery
-
-on:
-  schedule:
-    - cron: '0 0 * * *'  # Daily at midnight
-  workflow_dispatch:
-
-jobs:
-  discover:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      
-      - name: Install Lyra
-        run: npm install -g @nirholas/lyra-tool-discovery
-      
-      - name: Run Discovery
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          lyra-discover discover \
-            --sources github,npm \
-            --limit 50 \
-            > discovery-results.json
-      
-      - name: Process Results
-        run: |
-          # Your processing logic here
-          cat discovery-results.json | jq '.[] | .tool.name'
-      
-      - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: discovery-results
-          path: discovery-results.json
-```
-
-### Webhook Integration
-
-Trigger discovery on external events:
-
-```typescript
-import express from 'express';
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
-
-const app = express();
-app.use(express.json());
-
-// Webhook endpoint
-app.post('/webhook/discover', async (req, res) => {
-  const { source, query, limit = 10 } = req.body;
-  
-  const discovery = new ToolDiscovery();
-  const results = await discovery.discover({
-    sources: [source],
-    limit
-  });
-  
-  // Process results (e.g., send to Slack, create issues)
-  await notifySlack(results);
-  await createGitHubIssues(results);
-  
-  res.json({ discovered: results.length });
-});
-
-app.listen(3000);
-```
-
-### Event-Driven Pipeline
-
-```typescript
-import { EventEmitter } from 'events';
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
-
-class DiscoveryPipeline extends EventEmitter {
-  private discovery: ToolDiscovery;
-  
-  constructor() {
-    super();
-    this.discovery = new ToolDiscovery();
-    this.setupListeners();
-  }
-  
-  private setupListeners() {
-    this.on('tool:discovered', async (tool) => {
-      console.log(`New tool: ${tool.name}`);
-      this.emit('tool:analyze', tool);
-    });
-    
-    this.on('tool:analyzed', async (result) => {
-      console.log(`Analyzed: ${result.tool.name} → ${result.decision.template}`);
-      
-      if (result.decision.template.startsWith('mcp-')) {
-        this.emit('tool:transform', result);
-      } else {
-        this.emit('tool:scaffold', result);
-      }
-    });
-    
-    this.on('tool:ready', async (plugin) => {
-      console.log(`Ready to register: ${plugin.identifier}`);
-      this.emit('tool:register', plugin);
-    });
-  }
-  
-  async run() {
-    const results = await this.discovery.discover({ limit: 10 });
-    for (const result of results) {
-      this.emit('tool:analyzed', result);
-    }
-  }
-}
-```
-
-## Data Flow
-
-### Discovery Output Format
-
-```json
-{
-  "tool": {
-    "id": "github:owner/repo",
-    "name": "mcp-server-example",
-    "description": "Example MCP server",
-    "source": "github",
-    "sourceUrl": "https://github.com/owner/repo",
-    "hasMCPSupport": true
-  },
-  "decision": {
-    "template": "mcp-stdio",
-    "reasoning": "npm package with bin entry, uses MCP SDK",
-    "config": { /* ... */ }
-  },
-  "generated": {
-    "pluginConfig": {
-      "identifier": "mcp-server-example",
-      "customParams": {
-        "mcp": {
-          "type": "stdio",
-          "command": "npx",
-          "args": ["-y", "mcp-server-example"]
-        }
-      }
-    }
-  }
-}
-```
-
-### Transformation to Plugin Index
-
-```json
-{
-  "identifier": "mcp-server-example",
-  "manifest": "https://plugin.delivery/plugins/mcp-server-example/manifest.json",
-  "author": "owner",
-  "homepage": "https://github.com/owner/repo",
-  "createdAt": "2024-01-15T00:00:00Z",
-  "meta": {
-    "title": "MCP Server Example",
-    "description": "Example MCP server",
-    "avatar": "🔧",
-    "tags": ["mcp", "tools"],
-    "category": "utilities"
-  }
-}
-```
+See [GitHub Actions](/guide/github-actions) for a scheduled discovery workflow. The CLI needs Node.js 22.20 or newer, or 24.5 or newer.
 
 ## Next Steps
 
-- [GitHub Actions](/guide/github-actions) - Detailed CI/CD setup
-- [Examples](/examples/batch-processing) - Batch processing examples
-- [API Reference](/api/) - Programmatic integration
+- [CLI Output](/cli/output) - the full JSON shape
+- [Sources](/guide/sources) - what each source searches
+- [plugin.delivery](https://plugin.delivery) - the plugin format Lyra generates configs for

@@ -57,7 +57,7 @@ Analyze the MCP ecosystem to understand what tools are available.
 
 ## Prerequisites
 
-- **Node.js 18+** - Required runtime
+- **Node.js 22.20+ or 24.5+** - Required runtime
 - **pnpm/npm/yarn** - Package manager
 - **AI API Key** - Either OpenAI or Anthropic
 - **GitHub Token** (optional) - For higher API rate limits

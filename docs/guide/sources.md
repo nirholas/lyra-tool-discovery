@@ -16,24 +16,6 @@ Lyra Tool Discovery searches multiple sources to find MCP servers and tools. Cur
 
 Searches GitHub repositories using the GitHub Search API.
 
-### Default Search Queries
-
-```typescript
-const queries = [
-  'mcp server in:name,description,readme',
-  'modelcontextprotocol in:name,description',
-  '@modelcontextprotocol in:readme',
-  'mcp-server in:name'
-];
-```
-
-### Configuration
-
-```bash
-# Increase rate limit with GitHub token
-export GITHUB_TOKEN="ghp_..."
-```
-
 ### Usage
 
 ```bash
@@ -73,23 +55,9 @@ hasMCPSupport:
 Without a `GITHUB_TOKEN`, you'll quickly hit rate limits. Always set a token for production use.
 :::
 
-### Custom Queries
+### Search queries
 
-Configure custom search queries in `discovery.config.json`:
-
-```json
-{
-  "github": {
-    "queries": [
-      "langchain mcp in:name,readme",
-      "anthropic tools in:name,description",
-      "ai agent server in:topics"
-    ],
-    "sort": "stars",
-    "order": "desc"
-  }
-}
-```
+The GitHub search queries are fixed in `src/sources/github.ts` (crypto, DeFi, blockchain and web3 terms combined with `mcp` or `modelcontextprotocol`, plus `topic:mcp` searches). They cannot be changed from a config file. Use `--max-age` to narrow them by last push date.
 
 ## npm Source
 
@@ -148,19 +116,9 @@ if (fullPkg.bin) {
 }
 ```
 
-### Custom Queries
+### Search queries
 
-```json
-{
-  "npm": {
-    "queries": [
-      "@langchain",
-      "mcp-tool",
-      "model-context"
-    ]
-  }
-}
-```
+The npm search queries are fixed in `src/sources/npm.ts` and focus on crypto, DeFi, blockchain and web3 MCP packages. They cannot be changed from a config file.
 
 ## Using Multiple Sources
 
