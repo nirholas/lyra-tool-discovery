@@ -1,16 +1,19 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import { ToolDiscovery } from './index.js';
 import type { DiscoverySource } from './types.js';
 import type { AIProvider } from './ai.js';
 import { getAvailableProviders } from './ai.js';
 
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+
 const program = new Command();
 
 program
   .name('lyra-discover')
   .description('Discover MCP tools and APIs, generate SperaxOS plugin configs')
-  .version('0.1.0');
+  .version(pkg.version);
 
 program
   .command('discover')

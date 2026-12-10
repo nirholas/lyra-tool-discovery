@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Nothing yet
 
+## [0.1.4] - 2026-12-10
+
+### Fixed
+- `lyra-discover --version` printed a hardcoded `0.1.0`; it now prints the installed package version.
+
+### Changed
+- README: definition sentence, npm badge and FAQ. Removed `server.json` and `glama.json`, because Lyra is a discovery CLI and library, not an MCP server.
+
 ## [0.1.0] - 2024-01-15
 
 ### Added

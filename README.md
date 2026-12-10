@@ -4,6 +4,8 @@
  
 **AI-powered tool discovery for the MCP ecosystem**
 
+[![npm](https://img.shields.io/npm/v/@nirholas/lyra-tool-discovery?style=flat-square)](https://www.npmjs.com/package/@nirholas/lyra-tool-discovery)
+
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
 [![AI Powered](https://img.shields.io/badge/AI-OpenAI%20%7C%20Anthropic-blueviolet?style=flat-square)](https://openai.com)
@@ -14,6 +16,12 @@
 
 ---
  
+Lyra Tool Discovery is an open-source CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP servers, asks OpenAI or Anthropic models to classify each one, and outputs a ready-to-use plugin configuration.
+
+```bash
+npx @nirholas/lyra-tool-discovery discover --dry-run --limit 10
+```
+
 ## 📖 Overview
 
 **Lyra Tool Discovery** is an AI-powered automation tool designed specifically for the **crypto, DeFi, blockchain, and web3 ecosystem**. It solves the painful problem of manually discovering, evaluating, and integrating MCP (Model Context Protocol) servers into your crypto-focused applications. Instead of spending hours searching GitHub, reading READMEs, and figuring out the right integration approach, Lyra does it for you in seconds.
@@ -950,6 +958,34 @@ pnpm test
 - 📝 **Documentation** — Improve examples, add tutorials
 - 🧪 **Testing** — Add unit tests, integration tests
 - 🐛 **Bug Fixes** — Check the issues tab
+
+---
+
+## FAQ
+
+### What is Lyra Tool Discovery?
+A command-line tool (`lyra-discover`) and Node.js library that finds Model Context Protocol servers and APIs on GitHub and npm, filters them to crypto, DeFi, blockchain and web3 tooling, and uses an AI model to pick one of 8 plugin templates and generate the config.
+
+### Is Lyra itself an MCP server?
+No. Lyra discovers and classifies MCP servers. It runs as a CLI or is imported as a library; it does not expose MCP tools.
+
+### Which AI providers does it support?
+OpenAI and Anthropic. Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. If both are set, OpenAI is used unless `AI_PROVIDER=anthropic` or `--provider anthropic` is given. Default models are `gpt-4o` and `claude-sonnet-4-20250514`; override with `AI_MODEL` or `--model`.
+
+### Can I run it without an AI key?
+Yes, with `--dry-run`: it lists discovered tools without calling an AI model.
+
+### Where does it search?
+GitHub (repositories) and npm (package registry), chosen with `--sources github,npm`. `GITHUB_TOKEN` is optional and raises GitHub's rate limit.
+
+### How does it decide a tool is crypto-related?
+It keeps only results whose name, description or first 5,000 characters of README match a fixed keyword list (crypto, defi, blockchain, web3, ethereum, solana, bitcoin, wallet, dex and others; see [Crypto Discovery Keywords](#-crypto-discovery-keywords)), updated within the last 12 months by default (`--max-age`).
+
+### Which Node.js versions are supported?
+Node.js 22.20+ or 24.5+, as declared in `engines`.
+
+### What license is it under?
+MIT.
 
 ---
 
