@@ -2,178 +2,54 @@
 outline: deep
 ---
 
-# Examples & Tutorials
+# Examples
 
-Learn Lyra Tool Discovery through practical, runnable examples. Each tutorial builds on core concepts and provides copy-paste ready code.
+Runnable TypeScript scripts live in the [`examples/`](https://github.com/nirholas/lyra-tool-discovery/tree/main/examples) directory. They import the package by name, the way your own code would, and `pnpm typecheck` checks them against the built library so they cannot drift from the API.
 
-## Quick Start
-
-### Your First Discovery
-
-Discover MCP tools in just a few lines:
-
-```typescript
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery'
-
-const discovery = new ToolDiscovery()
-const results = await discovery.discover({
-  sources: ['github'],
-  limit: 5
-})
-
-console.log(`Found ${results.length} tools!`)
-```
-
-### Using the CLI
-
-The fastest way to get started:
+## Run them locally
 
 ```bash
-# Install globally
-pnpm add -g @nirholas/lyra-tool-discovery
-
-# Set up your AI provider
-export ANTHROPIC_API_KEY="sk-ant-..."
-
-# Discover tools
-lyra-discover discover --sources github --limit 10
-```
-
-## Example Categories
-
-### 🚀 Getting Started
-
-| Example | Description | Difficulty |
-|---------|-------------|------------|
-| [Basic Discovery](./basic-discovery) | Your first discovery script | ⭐ Beginner |
-| [Analyze Single Repo](./basic-discovery#single-repo) | Deep-dive into one repository | ⭐ Beginner |
-| [Dry Run Mode](./basic-discovery#dry-run) | Test without AI costs | ⭐ Beginner |
-
-### ⚙️ Configuration
-
-| Example | Description | Difficulty |
-|---------|-------------|------------|
-| [Custom AI Provider](./custom-ai) | Configure OpenAI or Anthropic | ⭐⭐ Intermediate |
-| [Model Selection](./custom-ai#models) | Choose specific models | ⭐⭐ Intermediate |
-| [Environment Setup](./custom-ai#environment) | Configure via env vars | ⭐ Beginner |
-
-### 📦 Advanced Usage
-
-| Example | Description | Difficulty |
-|---------|-------------|------------|
-| [Batch Processing](./batch-processing) | Process multiple repos | ⭐⭐ Intermediate |
-| [Error Handling](./batch-processing#errors) | Handle failures gracefully | ⭐⭐ Intermediate |
-| [Pipeline Integration](./batch-processing#pipeline) | Full discovery pipeline | ⭐⭐⭐ Advanced |
-
-### 🔄 Automation
-
-| Example | Description | Difficulty |
-|---------|-------------|------------|
-| [GitHub Actions](./github-actions) | Automated discovery workflows | ⭐⭐ Intermediate |
-| [Scheduled Discovery](./github-actions#scheduled) | Daily/weekly runs | ⭐⭐ Intermediate |
-| [PR Creation](./github-actions#pr) | Auto-create PRs | ⭐⭐⭐ Advanced |
-
-## Running Examples Locally
-
-All examples are in the `/examples` directory:
-
-```bash
-# Clone the repo
 git clone https://github.com/nirholas/lyra-tool-discovery
 cd lyra-tool-discovery
-
-# Install dependencies
 pnpm install
+pnpm build
 
-# Set up AI provider
-export ANTHROPIC_API_KEY="sk-ant-..."
+# The AI step needs one key. The library does not read .env files.
+export ANTHROPIC_API_KEY="sk-ant-..."   # or OPENAI_API_KEY
 
-# Run any example
-npx tsx examples/01-basic-discovery.ts
+npx tsx examples/dry-run-mode.ts
 ```
 
-### Available npm Scripts
+`GITHUB_TOKEN` is optional and raises the GitHub search rate limit.
 
-```bash
-# Basic examples
-pnpm example:basic     # 01-basic-discovery.ts
-pnpm example:repo      # 02-analyze-single-repo.ts
-pnpm example:npm       # 03-analyze-npm-package.ts
+## The scripts
 
-# Configuration examples
-pnpm example:ai        # 04-custom-ai-provider.ts
+| Script | Needs an AI key | What it shows |
+|--------|-----------------|---------------|
+| `basic-discovery.ts` | yes | `ToolDiscovery.discover()` over GitHub and npm |
+| `dry-run-mode.ts` | no | `dryRun: true`: real search and filters, no AI call |
+| `search-sources.ts` | no | `GitHubSource` and `NpmSource` used directly |
+| `analyze-single-repo.ts` | yes | `analyzeGitHubRepo(owner, repo)` |
+| `analyze-npm-package.ts` | yes | `analyzeNpmPackage(name)` |
+| `custom-ai-provider.ts` | yes | `AIConfig`, `getAvailableProviders()`, `getProviderInfo()` |
+| `filter-by-template.ts` | yes | Grouping results by `decision.template` |
+| `export-quick-import.ts` | yes | `generateQuickImport()` merged into one `mcpServers` file |
+| `json-output.ts` | yes | Writing results to a JSON file |
+| `batch-processing.ts` | yes | Analyzing several repositories with a pause between requests |
+| `error-handling.ts` | no | `APIKeyError`, `RateLimitError`, `NetworkError`, `fetchWithRetry()` |
 
-# Advanced examples
-pnpm example:batch     # 05-batch-processing.ts
-pnpm example:filter    # 06-filter-by-template.ts
-pnpm example:json      # 07-json-output.ts
-pnpm example:dry       # 08-dry-run-mode.ts
+Each has a matching `pnpm example:*` script in `package.json`, for example `pnpm example:dry`.
 
-# Integration examples
-pnpm example:search    # 09-custom-search-queries.ts
-pnpm example:pipeline  # 10-pipeline-integration.ts
-pnpm example:errors    # 11-error-handling.ts
-pnpm example:action    # 12-github-action-script.ts
-```
+## What the examples cannot do
 
-## Example Output
+- Only the `github` and `npm` sources exist, and their search terms are built in. There is no custom-query API. `search-sources.ts` shows the options you do have: the limit and, for GitHub, the maximum age.
+- `discover()` logs progress with `console.log`. For clean JSON on stdout use the CLI with `--json`, see [Output Formats](/cli/output).
+- The results are live GitHub and npm data, so they change between runs.
 
-### Basic Discovery Output
+## Command-line recipes
 
-```
-🔮 Lyra Tool Discovery - Basic Example
+For one-line CLI recipes (discover, analyze, `--json`, `--dry-run`) see the [examples page](/examples.md). For running discovery on a schedule see [GitHub Actions](/guide/github-actions).
 
-Searching GitHub for MCP servers...
+## Next steps
 
-🔍 Discovering tools from: github
-  Found 5 from github
-
-📊 Total discovered: 5 tools
-🔌 MCP-compatible: 5 tools
-
-🤖 AI Provider: anthropic (claude-sonnet-4-20250514)
-
-🤖 Analyzing: mcp-server-github...
-  Template: mcp-stdio
-  Reasoning: npm package with bin entry, runs locally via npx
-
-✅ Analyzed 5 tools
-
-📦 Generated Configs:
-
---- mcp-server-github ---
-Template: mcp-stdio
-Config: {
-  "identifier": "mcp-server-github",
-  "customParams": {
-    "mcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"]
-    },
-    "description": "GitHub API access via MCP",
-    "avatar": "🐙"
-  }
-}
-```
-
-## Prerequisites Checklist
-
-Before running examples, ensure you have:
-
-- [ ] Node.js 22.20+ or 24.5+ installed
-- [ ] pnpm (or npm/yarn) installed
-- [ ] AI API key configured:
-  - `OPENAI_API_KEY` for OpenAI
-  - `ANTHROPIC_API_KEY` for Anthropic
-- [ ] (Optional) `GITHUB_TOKEN` for higher rate limits
-
-## Getting Help
-
-- 📖 [Full Documentation](/guide/)
-- 💬 [GitHub Discussions](https://github.com/nirholas/lyra-tool-discovery/discussions)
-- 🐛 [Report Issues](https://github.com/nirholas/lyra-tool-discovery/issues)
-
-## Next Steps
-
-Ready to dive in? Start with the [Basic Discovery Tutorial](./basic-discovery).
+Start with the [Basic Discovery tutorial](./basic-discovery).

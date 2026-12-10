@@ -4,361 +4,107 @@ outline: deep
 
 # Basic Discovery Tutorial
 
-This tutorial walks you through discovering MCP tools using Lyra Tool Discovery. By the end, you'll understand how to search GitHub and npm for MCP servers and get AI-powered template recommendations.
+Install the CLI, run a dry run that needs no AI key, then run a real discovery and the same thing from code.
 
-## What You'll Learn
+## 1. Install
 
-- Setting up Lyra Tool Discovery
-- Running your first discovery
-- Understanding the output
-- Analyzing specific repositories
-- Using dry-run mode
-
-## Prerequisites
-
-Before starting, ensure you have:
-
-1. **Node.js 22.20+ or 24.5+** installed
-2. **An AI API key** (OpenAI or Anthropic)
-3. **pnpm** (or npm/yarn)
-
-## Step 1: Installation
-
-Install Lyra Tool Discovery globally:
-
-::: code-group
-
-```bash [pnpm]
+```bash
 pnpm add -g @nirholas/lyra-tool-discovery
-```
-
-```bash [npm]
-npm install -g @nirholas/lyra-tool-discovery
-```
-
-```bash [yarn]
-yarn global add @nirholas/lyra-tool-discovery
-```
-
-:::
-
-Verify the installation:
-
-```bash
 lyra-discover --version
-# Output: 0.1.0
 ```
 
-## Step 2: Configure AI Provider
+Node.js `^22.20.0` or `>=24.5.0` is required.
 
-Set up your AI provider by exporting an API key:
+## 2. Set a key
 
-::: code-group
-
-```bash [Anthropic (Recommended)]
-export ANTHROPIC_API_KEY="sk-ant-api03-..."
-```
-
-```bash [OpenAI]
-export OPENAI_API_KEY="sk-proj-..."
-```
-
-:::
-
-Verify your configuration:
+The AI step needs one key. Export it in your shell, because `.env` files are not loaded:
 
 ```bash
+export ANTHROPIC_API_KEY="sk-ant-..."   # or OPENAI_API_KEY
+export GITHUB_TOKEN="ghp_..."           # optional, raises the GitHub rate limit
 lyra-discover providers
 ```
 
-Expected output:
+`providers` lists which keys it found.
 
-```
-🤖 AI Provider Configuration
-
-Available providers (based on env vars):
-  ✅ anthropic
-
-Override with env vars or CLI flags:
-  AI_PROVIDER=openai|anthropic
-  AI_MODEL=gpt-4o|claude-sonnet-4-20250514|etc.
-  --provider openai --model gpt-4o
-```
-
-## Step 3: Your First Discovery
-
-### Using the CLI
-
-Run a basic discovery:
+## 3. Dry run (no AI)
 
 ```bash
-lyra-discover discover --sources github --limit 3
+lyra-discover discover --dry-run --sources npm --limit 3
 ```
 
-This will:
-1. Search GitHub for MCP-related repositories
-2. Analyze each with AI
-3. Determine the best plugin template
-4. Output the configuration
+It searches npm, filters for crypto and MCP signals, and prints `[DRY RUN] Would analyze: ...` for each candidate. Nothing is sent to an AI provider.
 
-### Expected Output
+## 4. Run a real discovery
 
-```
-🔍 Discovering tools from: github
-  Found 5 from github
-
-📊 Total discovered: 5 tools
-🔌 MCP-compatible: 3 tools
-
-🤖 AI Provider: anthropic (claude-sonnet-4-20250514)
-
-🤖 Analyzing: mcp-server-filesystem...
-  Template: mcp-stdio
-  Reasoning: Local filesystem access tool with bin entry
-
-🤖 Analyzing: mcp-server-github...
-  Template: mcp-stdio  
-  Reasoning: GitHub API via CLI, uses npx
-
-🤖 Analyzing: mcp-weather-api...
-  Template: mcp-http
-  Reasoning: Remote weather service with HTTP endpoint
-
-✅ Analyzed 3 tools
-
-📦 Generated Configs:
-
---- mcp-server-filesystem ---
-Template: mcp-stdio
-Config: {
-  "identifier": "mcp-server-filesystem",
-  "customParams": {
-    "mcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path"]
-    }
-  }
-}
+```bash
+lyra-discover discover --sources npm --limit 3
 ```
 
-## Step 4: Programmatic Usage
+For each tool you get the template the AI chose, its reasoning, and, for MCP templates, a Quick Import JSON block. At the end the command prints the full plugin config of every tool. Add `--json` to get one JSON array on stdout and the progress logs on stderr.
 
-Create a script for more control:
+## 5. The same thing from code
 
 ```typescript
-// basic-discovery.ts
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery'
+import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
 
-async function main() {
-  console.log('🔮 Lyra Tool Discovery\n')
+const discovery = new ToolDiscovery();
 
-  // Create discovery instance
-  const discovery = new ToolDiscovery()
+const results = await discovery.discover({
+  sources: ['npm'],
+  limit: 3,
+});
 
-  // Discover tools
-  const results = await discovery.discover({
-    sources: ['github', 'npm'],
-    limit: 5
-  })
-
-  // Process results
-  for (const result of results) {
-    console.log(`📦 ${result.tool.name}`)
-    console.log(`   Template: ${result.decision.template}`)
-    console.log(`   Reason: ${result.decision.reasoning}`)
-    console.log(`   URL: ${result.tool.sourceUrl}`)
-    console.log()
-  }
-
-  console.log(`✅ Discovered ${results.length} tools`)
+for (const { tool, decision } of results) {
+  console.log(`${tool.name}: ${decision.template}`);
+  console.log(decision.reasoning);
 }
-
-main().catch(console.error)
 ```
 
-Run with:
+This is `examples/basic-discovery.ts`. `discover()` prints progress with `console.log` as it runs.
 
-```bash
-npx tsx basic-discovery.ts
-```
-
-## Step 5: Analyze a Single Repository {#single-repo}
-
-To analyze a specific GitHub repository:
-
-### CLI Method
+## 6. Analyze one repository or package
 
 ```bash
 lyra-discover analyze-repo modelcontextprotocol servers
+lyra-discover analyze-npm @modelcontextprotocol/server-memory
 ```
-
-### Programmatic Method
 
 ```typescript
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery'
-
-async function analyzeRepo() {
-  const discovery = new ToolDiscovery()
-  
-  const result = await discovery.analyzeGitHubRepo(
-    'modelcontextprotocol',  // owner
-    'servers'                 // repo name
-  )
-  
-  console.log('Template:', result.decision.template)
-  console.log('Config:', JSON.stringify(result.generated.pluginConfig, null, 2))
-}
-
-analyzeRepo()
+const repo = await discovery.analyzeGitHubRepo('modelcontextprotocol', 'servers');
+const pkg = await discovery.analyzeNpmPackage('@modelcontextprotocol/server-memory');
 ```
 
-## Step 6: Dry Run Mode {#dry-run}
+Both methods return `null` when the repository or package does not exist.
 
-Test discovery without making AI API calls (no cost):
+## Understanding the result
 
-```bash
-lyra-discover discover --sources github --limit 10 --dry-run
-```
+Each result is a `DiscoveryResult`:
 
-Output shows what would be analyzed:
-
-```
-🔍 Discovering tools from: github
-  Found 10 from github
-
-📊 Total discovered: 10 tools
-🔌 MCP-compatible: 8 tools
-
-[DRY RUN] Would analyze: mcp-server-github
-  Source: github
-  URL: https://github.com/modelcontextprotocol/servers
-  MCP: Yes
-
-[DRY RUN] Would analyze: mcp-server-sqlite
-  Source: github
-  URL: https://github.com/example/mcp-sqlite
-  MCP: Yes
-
-... (8 more)
-```
-
-This is useful for:
-- Testing your setup
-- Seeing what's available before committing to AI costs
-- Debugging search queries
-
-## Understanding the Output
-
-### Template Types
-
-Lyra assigns one of 8 templates:
-
-| Template | Meaning |
-|----------|---------|
-| `mcp-stdio` | Local MCP server via command line |
-| `mcp-http` | Remote MCP server via HTTP |
-| `openapi` | REST API with OpenAPI spec |
-| `basic` | Simple API endpoint |
-| `default` | Plugin with settings UI |
-| `markdown` | Rich text output |
-| `settings` | User preferences |
-| `standalone` | Full React application |
-
-### Config Structure
-
-For MCP plugins:
-
-```json
-{
-  "identifier": "plugin-name",
-  "customParams": {
-    "mcp": {
-      "type": "stdio",        // or "http"
-      "command": "npx",       // for stdio
-      "args": ["-y", "pkg"],  // for stdio
-      "url": "https://..."    // for http
-    },
-    "description": "Plugin description",
-    "avatar": "🔌"
-  }
-}
-```
-
-For standard plugins:
-
-```json
-{
-  "identifier": "plugin-name",
-  "manifest": "https://example.com/manifest.json",
-  "author": "Author Name",
-  "meta": {
-    "title": "Plugin Title",
-    "description": "Description",
-    "tags": ["tag1", "tag2"]
-  }
-}
-```
-
-## Common Modifications
-
-### Change AI Provider
-
-```bash
-# Use OpenAI instead of Anthropic
-lyra-discover discover --provider openai --sources github --limit 5
-```
-
-### Use a Specific Model
-
-```bash
-# Use GPT-4 Turbo
-lyra-discover discover --provider openai --model gpt-4-turbo --limit 5
-
-# Use Claude 3.5 Sonnet
-lyra-discover discover --provider anthropic --model claude-sonnet-4-20250514 --limit 5
-```
-
-### Search npm Only
-
-```bash
-lyra-discover discover --sources npm --limit 10
-```
-
-### Increase Results
-
-```bash
-lyra-discover discover --sources github,npm --limit 50
-```
+| Field | Meaning |
+|-------|---------|
+| `tool` | The discovered tool: name, description, source, URL, license, README |
+| `decision.template` | One of the eight [plugin templates](/guide/plugin-templates) |
+| `decision.reasoning` | The AI's explanation |
+| `decision.config` | The plugin config the AI wrote. It is not validated against the template, so review it |
+| `generated.pluginConfig` | The same config, under the key the library returns |
 
 ## Troubleshooting
 
-### "No API keys found"
+### `Missing or invalid API key for <provider>`
 
-Ensure you've exported your API key:
+No key is set for the selected provider. Export `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, or choose the provider that has a key with `--provider`.
 
-```bash
-echo $ANTHROPIC_API_KEY  # Should show your key
-```
+### `GitHub API error: 403`
 
-### "Rate limit exceeded"
+Unauthenticated GitHub search has a low rate limit. Export `GITHUB_TOKEN`, or use `--sources npm`.
 
-- Add a GitHub token: `export GITHUB_TOKEN="ghp_..."`
-- Reduce the `--limit` value
-- Wait and try again
+### No tools found
 
-### No MCP tools found
+The search is limited to crypto, DeFi and web3 MCP servers pushed to within the last 12 months. Raise the window with `--max-age 24` or the limit with `--limit 20`.
 
-- Try different sources: `--sources npm`
-- The search queries might need adjustment
-- Some tools may not be tagged properly
+## Next steps
 
-## Next Steps
-
-- [Custom AI Configuration](./custom-ai) - Fine-tune your AI provider
-- [Batch Processing](./batch-processing) - Process multiple repos
-- [GitHub Actions](./github-actions) - Automate discovery
-
-## Complete Example Code
-
-See the full example at [examples/01-basic-discovery.ts](https://github.com/nirholas/lyra-tool-discovery/blob/main/examples/01-basic-discovery.ts).
+- [AI Providers](/guide/ai-providers)
+- [Examples overview](./index) for the other scripts
+- [CLI Commands](/cli/commands)
