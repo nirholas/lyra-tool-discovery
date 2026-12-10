@@ -218,7 +218,8 @@ export class ToolDiscovery {
 
 // Export all types
 export * from './types.js';
-export { AIAnalyzer } from './ai.js';
+export { AIAnalyzer, getAvailableProviders } from './ai.js';
+export type { AIConfig, AIProvider } from './ai.js';
 export { GitHubSource } from './sources/github.js';
 export { NpmSource } from './sources/npm.js';
 
