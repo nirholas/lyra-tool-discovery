@@ -1,0 +1,5 @@
+Contact: https://github.com/nirholas/lyra-tool-discovery/security/advisories/new
+Expires: 2027-06-30T00:00:00.000Z
+Policy: https://github.com/nirholas/lyra-tool-discovery/blob/main/SECURITY.md
+Canonical: https://lyra-tool-discovery.modelcontextprotocol.name/.well-known/security.txt
+Preferred-Languages: en

@@ -8,15 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Comprehensive README documentation
-- CONTRIBUTING.md guidelines
-- Environment variable template (.env.example)
-
-### Changed
-- Nothing yet
+- `--json` (`-j`) on `discover`, `analyze-repo` and `analyze-npm`: stdout carries one JSON document and progress logs go to stderr, so `> file.json` and `| jq` work.
 
 ### Fixed
-- Nothing yet
+- `discover --dry-run --provider openai` crashed without `OPENAI_API_KEY`. The AI client is now created on first use, so a dry run needs no key.
+- A missing API key now prints `Error: Missing or invalid API key for <provider>...` and exits with code 1 instead of printing a stack trace.
+- `pnpm-lock.yaml` recorded dependency specifiers that differ from `package.json`, so `pnpm install --frozen-lockfile` failed.
+
+### Changed
+- README, `docs/`, `llms.txt`, `llms-full.txt`, `CITATION.cff` and the agent guides (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) were corrected to match the code and the `LICENSE` (all rights reserved). They no longer describe a config file, `.env` loading, custom search queries, provider fallback or an `awesome-list` source, none of which exist.
+- `.env.example` lists only the variables Lyra reads.
+- The documentation site gained `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `.well-known/security.txt` and a 404 page, plus canonical, Open Graph and JSON-LD metadata on the landing page.
 
 ## [0.1.4] - 2026-12-10
 

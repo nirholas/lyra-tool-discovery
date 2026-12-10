@@ -1,141 +1,78 @@
-# lyra-tool-discovery examples
+# Lyra Tool Discovery examples
 
-AI-powered MCP tool discovery - find, analyze, and generate plugin configs for Model Context Protocol servers
+Copy-paste commands for `lyra-discover`. See [Getting started](./getting-started.md) for install and API keys.
 
-## Example 1
+## Discover tools
 
 ```bash
-# Only tools updated in the last 6 months
-lyra-discover discover --max-age 6
+# MCP servers from GitHub and npm, up to 10 per source
+lyra-discover discover --sources github,npm --limit 10
 
-# Only tools updated in the last 3 months (bleeding edge)
-lyra-discover discover --max-age 3
+# Dry run: list tools without calling an AI model (no API key needed)
+lyra-discover discover --dry-run --limit 20
 
-# Tools up to 24 months old
-lyra-discover discover --max-age 24
+# GitHub only, repos pushed to within the last 6 months
+lyra-discover discover --sources github --max-age 6 --limit 20
 ```
 
-## Example 2
+## Choose the AI provider
 
 ```bash
-# Global install (recommended for CLI usage)
-pnpm add -g @nirholas/lyra-tool-discovery
-
-# Or with npm
-npm install -g @nirholas/lyra-tool-discovery
-
-# Or as a project dependency
-pnpm add @nirholas/lyra-tool-discovery
-
-# Or run directly with npx (no install)
-npx @nirholas/lyra-tool-discovery discover --help
-```
-
-## Example 3
-
-```bash
-# Using OpenAI (default when both keys present)
+# Using OpenAI (the default when both keys are set)
 export OPENAI_API_KEY="sk-..."
 
 # Or using Anthropic
 export ANTHROPIC_API_KEY="sk-ant-..."
 
-# Optional: Force a specific provider
-export AI_PROVIDER="anthropic"  # or "openai"
-
-# Optional: Specify a model
-export AI_MODEL="claude-sonnet-4-20250514"
+# Force a provider and model for one run
+lyra-discover discover --provider anthropic --model claude-sonnet-4-20250514
+lyra-discover discover --provider openai --model gpt-4o
 
 # Optional: GitHub token for higher rate limits
 export GITHUB_TOKEN="ghp_..."
 ```
 
-## Example 4
+## Analyze one tool
 
 ```bash
-# Discover MCP servers from GitHub and npm
-lyra-discover discover --sources github,npm --limit 10
+# A GitHub repository
+lyra-discover analyze-repo modelcontextprotocol servers
 
-# Run in dry-run mode (no AI calls)
-lyra-discover discover --dry-run --limit 20
-
-# Analyze a specific GitHub repository
-lyra-discover analyze-repo anthropics claude-mcp
-
-# Analyze an npm package
+# An npm package
 lyra-discover analyze-npm @modelcontextprotocol/server-github
 
-# Check available AI providers
+# Which AI providers have keys set, and the 8 plugin templates
 lyra-discover providers
-
-# View all plugin templates
 lyra-discover templates
 ```
 
-## Example 5
+## JSON output
 
 ```bash
-lyra-discover discover [options]
+# stdout is one JSON document; progress logs go to stderr
+lyra-discover discover --json --limit 10 > tools.json
+jq '.[] | {name: .tool.name, template: .decision.template}' tools.json
 ```
 
-## Example 6
+`--json --dry-run` prints `[]`, because a dry run produces no analysis results.
 
-```bash
-# Discover crypto MCP tools from GitHub only, limit 10 results
-lyra-discover discover --sources github --limit 10
+## Output format
 
-# Find tools updated in the last 6 months only
-lyra-discover discover --max-age 6 --limit 20
-
-# Dry run to preview what would be analyzed
-lyra-discover discover --dry-run --sources npm --limit 20
-
-# Use Anthropic Claude for analysis
-lyra-discover discover --provider anthropic --model claude-sonnet-4-20250514
-
-# Use OpenAI GPT-4o for analysis
-lyra-discover discover --provider openai --model gpt-4o
-```
-
-## Example 7
+A `discover` run prints progress, then one config per analyzed tool. The tool names and counts depend on what the search returns.
 
 ```text
-🔍 Discovering crypto/DeFi/web3 tools from: github, npm
-📅 Max age: 12 months
+Discovering crypto/DeFi/web3 tools from: github, npm
+Max age: 12 months
   Found 5 from github
   Found 3 from npm
 
-📊 Total discovered: 8 tools
-🪙 Crypto-related: 6 tools
-🔌 MCP-compatible: 5 tools
+Total discovered: 8 tools
+Crypto-related: 6 tools
+MCP-compatible: 5 tools
 
-🤖 Analyzing: mcp-server-ethereum...
+Analyzing: mcp-server-ethereum...
   Template: mcp-stdio
   Reasoning: Has MCP SDK dependency and bin entry for local execution
-
-✅ Analyzed 5 tools
-
-📦 Generated Configs:
-
---- mcp-server-ethereum ---
-Template: mcp-stdio
-Config: {
-  "identifier": "mcp-server-ethereum",
-  "customParams": {
-    "mcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "mcp-server-ethereum"]
-    }
-  }
-}
 ```
 
-## Example 8
-
-```bash
-lyra-discover analyze-repo <owner> <repo> [options]
-```
-
-
-Every snippet above is taken from the [repository documentation](https://github.com/nirholas/lyra-tool-discovery#readme).
+More examples, including the TypeScript library, are in the [README](https://github.com/nirholas/lyra-tool-discovery#readme).
