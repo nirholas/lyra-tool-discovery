@@ -30,7 +30,7 @@ export GITHUB_TOKEN=...        # optional, raises the GitHub search rate limit
 | `export-quick-import.ts` | yes | `generateQuickImport()` merged into one `mcpServers` file |
 | `json-output.ts` | yes | Writing results to a JSON file |
 | `batch-processing.ts` | yes | Analyzing several repositories with a pause between requests |
-| `error-handling.ts` | yes | `APIKeyError`, `RateLimitError`, `NetworkError`, `withRetry()` |
+| `error-handling.ts` | no | `APIKeyError`, `RateLimitError`, `NetworkError`, `fetchWithRetry()` |
 
 Run any of them with `npx tsx examples/<file>`, or with the matching script from `package.json`, for example `pnpm example:dry`.
 
