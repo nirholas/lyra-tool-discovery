@@ -1,44 +1,27 @@
 /**
- * Basic Discovery Example
+ * Basic discovery
  *
- * This example shows how to discover MCP tools from GitHub and npm.
+ * Searches GitHub and npm for crypto/DeFi/web3 MCP servers, asks the AI
+ * provider to pick a plugin template for each, and prints the result.
  *
- * Run with: npx tsx examples/01-basic-discovery.ts
+ * Needs OPENAI_API_KEY or ANTHROPIC_API_KEY. GITHUB_TOKEN is optional but
+ * avoids GitHub's low unauthenticated search rate limit.
  *
- * Prerequisites:
- * - OPENAI_API_KEY or ANTHROPIC_API_KEY environment variable
+ * Build the library first (pnpm build), then run:
+ *   npx tsx examples/basic-discovery.ts
  */
+import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
 
-import { ToolDiscovery } from '../src/index.js'
+const discovery = new ToolDiscovery();
 
-async function main() {
-  console.log('🔮 Lyra Tool Discovery - Basic Example\n')
+const results = await discovery.discover({
+  sources: ['github', 'npm'],
+  limit: 3,
+  maxAgeMonths: 12,
+});
 
-  // Create discovery instance with default AI config
-  // Automatically detects API key from environment
-  const discovery = new ToolDiscovery()
-
-  console.log('Searching GitHub for MCP servers...\n')
-
-  // Discover tools from GitHub
-  const results = await discovery.discover({
-    sources: ['github'],
-    limit: 5,
-  })
-
-  console.log(`\nFound ${results.length} analyzed tools:\n`)
-
-  for (const result of results) {
-    console.log(`📦 ${result.tool.name}`)
-    console.log(`   Template: ${result.decision.template}`)
-    console.log(`   Reasoning: ${result.decision.reasoning}`)
-    console.log(`   URL: ${result.tool.sourceUrl}`)
-    console.log()
-  }
-
-  // Summary
-  console.log('━'.repeat(50))
-  console.log(`\n✅ Discovery complete! Found ${results.length} MCP-compatible tools.`)
+console.log(`\n${results.length} result(s)`);
+for (const { tool, decision } of results) {
+  console.log(`- ${tool.name} (${tool.source}) -> ${decision.template}`);
+  console.log(`  ${tool.sourceUrl}`);
 }
-
-main().catch(console.error)
