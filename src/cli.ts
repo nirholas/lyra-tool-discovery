@@ -8,6 +8,19 @@ import { getAvailableProviders } from './ai.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
 
+/**
+ * With --json, stdout carries only the JSON result. The progress lines the
+ * library prints with console.log go to stderr instead, so `> file.json` and
+ * `| jq` receive valid JSON.
+ */
+function routeLogsToStderr(): void {
+  console.log = (...args: unknown[]) => console.error(...args);
+}
+
+function printJson(value: unknown): void {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
+}
+
 const program = new Command();
 
 program
@@ -22,9 +35,11 @@ program
   .option('-l, --limit <number>', 'Max tools to discover', '5')
   .option('-a, --max-age <months>', 'Max age in months (default: 12)', '12')
   .option('-d, --dry-run', 'List discovered tools without AI analysis')
+  .option('-j, --json', 'Print the results as a JSON array on stdout and send progress logs to stderr')
   .option('-p, --provider <provider>', 'AI provider: openai or anthropic')
   .option('-m, --model <model>', 'AI model to use (e.g., gpt-4o, claude-sonnet-4-20250514)')
   .action(async (options) => {
+    if (options.json) routeLogsToStderr();
     const discovery = new ToolDiscovery({
       provider: options.provider as AIProvider,
       model: options.model
@@ -40,6 +55,11 @@ program
       maxAgeMonths,
       dryRun: options.dryRun
     });
+    
+    if (options.json) {
+      printJson(results);
+      return;
+    }
     
     if (results.length > 0) {
       console.log(`\n✅ Analyzed ${results.length} tools`);
@@ -58,27 +78,35 @@ program
 program
   .command('analyze-repo <owner> <repo>')
   .description('Analyze a specific GitHub repository')
+  .option('-j, --json', 'Print the result as JSON on stdout and send progress logs to stderr')
   .option('-p, --provider <provider>', 'AI provider: openai or anthropic')
   .option('-m, --model <model>', 'AI model to use')
   .action(async (owner: string, repo: string, options) => {
+    if (options.json) routeLogsToStderr();
     const discovery = new ToolDiscovery({
       provider: options.provider as AIProvider,
       model: options.model
     });
-    await discovery.analyzeGitHubRepo(owner, repo);
+    const result = await discovery.analyzeGitHubRepo(owner, repo);
+    if (options.json) printJson(result);
+    if (!result) process.exitCode = 1;
   });
 
 program
   .command('analyze-npm <package>')
   .description('Analyze a specific npm package')
+  .option('-j, --json', 'Print the result as JSON on stdout and send progress logs to stderr')
   .option('-p, --provider <provider>', 'AI provider: openai or anthropic')
   .option('-m, --model <model>', 'AI model to use')
   .action(async (packageName: string, options) => {
+    if (options.json) routeLogsToStderr();
     const discovery = new ToolDiscovery({
       provider: options.provider as AIProvider,
       model: options.model
     });
-    await discovery.analyzeNpmPackage(packageName);
+    const result = await discovery.analyzeNpmPackage(packageName);
+    if (options.json) printJson(result);
+    if (!result) process.exitCode = 1;
   });
 
 program
