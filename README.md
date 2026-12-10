@@ -6,7 +6,7 @@
 
 [![npm](https://img.shields.io/npm/v/@nirholas/lyra-tool-discovery?style=flat-square)](https://www.npmjs.com/package/@nirholas/lyra-tool-discovery)
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
 [![AI Powered](https://img.shields.io/badge/AI-OpenAI%20%7C%20Anthropic-blueviolet?style=flat-square)](https://openai.com)
 
@@ -16,32 +16,34 @@
 
 ---
  
-Lyra Tool Discovery is an open-source CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP servers, asks OpenAI or Anthropic models to classify each one, and outputs a ready-to-use plugin configuration.
+Lyra Tool Discovery (`lyra-discover`) is a CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP servers, asks OpenAI or Anthropic models to classify each one, and outputs a ready-to-use plugin configuration.
 
 ```bash
 npx @nirholas/lyra-tool-discovery discover --dry-run --limit 10
 ```
 
+`--dry-run` lists what it finds without calling an AI model, so it needs no API key. Requires Node.js 22.20+ or 24.5+.
+
 ## 📖 Overview
 
-**Lyra Tool Discovery** is an AI-powered automation tool designed specifically for the **crypto, DeFi, blockchain, and web3 ecosystem**. It solves the painful problem of manually discovering, evaluating, and integrating MCP (Model Context Protocol) servers into your crypto-focused applications. Instead of spending hours searching GitHub, reading READMEs, and figuring out the right integration approach, Lyra does it for you in seconds.
+**Lyra Tool Discovery** is an AI-powered automation tool designed specifically for the **crypto, DeFi, blockchain, and web3 ecosystem**. It solves the painful problem of manually discovering, evaluating, and integrating MCP (Model Context Protocol) servers into your crypto-focused applications. Instead of searching GitHub and npm by hand, reading READMEs and working out the right integration approach, Lyra does the first pass for you.
 
-The tool crawls multiple sources—GitHub and npm—to find crypto-related MCP servers, APIs, and plugins. It filters results to focus exclusively on **blockchain, DeFi, web3, and cryptocurrency tooling** (including Ethereum, Solana, Bitcoin, wallets, tokens, NFTs, DEXs, staking, bridges, and more). Lyra then leverages state-of-the-art AI (OpenAI GPT-4o or Anthropic Claude) to analyze each discovered tool and automatically generates ready-to-use plugin configurations.
+The tool searches GitHub and npm to find crypto-related MCP servers, APIs, and plugins. It filters results to focus exclusively on **blockchain, DeFi, web3, and cryptocurrency tooling** (including Ethereum, Solana, Bitcoin, wallets, tokens, NFTs, DEXs, staking, bridges, and more). Lyra then asks an AI model (OpenAI or Anthropic Claude) to analyze each discovered tool and generates a plugin configuration for it.
 
 ### 🪙 Crypto Focus
 
 Lyra is optimized for discovering tools related to:
 
-- **Blockchain Networks** — Ethereum, Solana, Bitcoin, Layer 2s, bridges
-- **DeFi Protocols** — DEXs, lending, staking, yield farming, liquidity
-- **Web3 Infrastructure** — Wallets, RPC providers, indexers, oracles
-- **Token Standards** — ERC-20, ERC-721, NFTs, token swaps
-- **Smart Contracts** — Development, auditing, deployment tools
-- **On-chain Data** — Analytics, explorers, transaction tracking
+- **Blockchain Networks**: Ethereum, Solana, Bitcoin, Layer 2s, bridges
+- **DeFi Protocols**: DEXs, lending, staking, yield farming, liquidity
+- **Web3 Infrastructure**: Wallets, RPC providers, indexers, oracles
+- **Token Standards**: ERC-20, ERC-721, NFTs, token swaps
+- **Smart Contracts**: Development, auditing, deployment tools
+- **On-chain Data**: Analytics, explorers, transaction tracking
 
 Lyra is built for **crypto MCP ecosystem developers** who need to rapidly onboard new tools, **plugin marketplace operators** like plugin.delivery who curate crypto plugins, and **automation engineers** building CI/CD pipelines for DeFi tool discovery and deployment.
 
-This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-tool-discovery` → `github-to-mcp` → `plugin.delivery` → **SperaxOS users**. By automating the discovery and classification phase, Lyra enables fully automated plugin onboarding with minimal human intervention.
+Lyra covers the discovery and classification step of a larger pipeline: `lyra-tool-discovery` → `github-to-mcp` → `plugin.delivery` → **SperaxOS users**.
 
 ---
 
@@ -53,25 +55,24 @@ This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-too
 
 ### 🤖 Multi-Provider AI
 
-- **OpenAI** — GPT-4o, GPT-4-turbo, GPT-3.5-turbo
-- **Anthropic** — Claude Sonnet 4, Claude Opus
-- Auto-detection from environment variables
-- Custom model selection via CLI or config
-- Intelligent fallback between providers
+- **OpenAI**: GPT-4o, GPT-4-turbo, GPT-3.5-turbo
+- **Anthropic**: Claude Sonnet 4, Claude Opus
+- Provider auto-detection from environment variables
+- Model selection with `--model` or `AI_MODEL`
 
 </td>
 <td width="50%">
 
 ### 📦 8 Plugin Templates
 
-- `mcp-http` — Remote MCP servers (HTTP/SSE)
-- `mcp-stdio` — Local MCP servers (stdio)
-- `openapi` — REST API integrations
-- `standalone` — Full React applications
-- `markdown` — Rich text/documentation
-- `default` — Configurable plugins
-- `settings` — User preference plugins
-- `basic` — Simple function plugins
+- `mcp-http`: Remote MCP servers (HTTP/SSE)
+- `mcp-stdio`: Local MCP servers (stdio)
+- `openapi`: REST API integrations
+- `standalone`: Full React applications
+- `markdown`: Rich text/documentation
+- `default`: Configurable plugins
+- `settings`: User preference plugins
+- `basic`: Simple function plugins
 
 </td>
 </tr>
@@ -80,8 +81,8 @@ This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-too
 
 ### 🔍 Discovery Sources
 
-- **GitHub** — Search repos, topics, READMEs
-- **npm** — Package registry search
+- **GitHub**: Search repos, topics, READMEs
+- **npm**: Package registry search
 - 🔜 Smithery (MCP directory)
 - 🔜 OpenAPI Directory
 - 🔜 RapidAPI
@@ -91,17 +92,11 @@ This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-too
 
 ### 🪙 Crypto Filtering
 
-- **Keywords** — crypto, defi, blockchain, web3
-- **Networks** — ethereum, solana, bitcoin
-- **Protocols** — wallet, token, nft, dex, staking
-- **Age Filter** — Only repos updated within 12 months
-- **Smart Validation** — AI validates crypto relevance
-
-- Full-featured command-line interface
-- Node.js/TypeScript SDK for automation
-- JSON output for CI/CD pipelines
-- Dry-run mode for testing
-- Progress indicators and rich output
+- **Keywords**: crypto, defi, blockchain, web3
+- **Networks**: ethereum, solana, bitcoin
+- **Protocols**: wallet, token, nft, dex, staking
+- **Age Filter**: GitHub repos pushed within the last 12 months (`--max-age`)
+- **Keyword filter**: name, description or README must match the list below
 
 </td>
 </tr>
@@ -110,11 +105,11 @@ This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-too
 
 ### 🖥️ CLI & Programmatic API
 
-- Full-featured command-line interface
-- Node.js/TypeScript SDK for automation
-- JSON output for CI/CD pipelines
+- Command-line interface (`lyra-discover`)
+- Node.js/TypeScript library for automation
+- `--json` output for scripts and CI
 - Dry-run mode for testing
-- Progress indicators and rich output
+- Progress logs on stderr with `--json`
 
 </td>
 <td width="50%">
@@ -123,8 +118,7 @@ This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-too
 
 - `--dry-run` mode for safe testing
 - List discovered tools without AI calls
-- Validate configurations before deployment
-- Debug logging for troubleshooting
+- `--json` makes stdout a single JSON document
 
 </td>
 </tr>
@@ -146,7 +140,7 @@ This tool is a critical piece of the discovery-to-deployment pipeline: `lyra-too
 
 ## 🪙 Crypto Discovery Keywords
 
-Lyra automatically filters discovery results to focus on crypto/DeFi/blockchain/web3 tools. The following keywords are used for both search queries and result validation:
+Lyra automatically filters discovery results to focus on crypto/DeFi/blockchain/web3 tools. The full list below filters results; a subset of the terms is also used to build the GitHub and npm search queries:
 
 <details>
 <summary><strong>View all supported keywords</strong></summary>
@@ -167,7 +161,7 @@ Tools that don't match any of these keywords are automatically filtered out, ens
 
 ### Age Filtering
 
-By default, Lyra only discovers tools that have been updated within the **last 12 months**. This ensures you're finding actively maintained projects. Use `--max-age` to adjust:
+By default, Lyra only discovers GitHub repositories that were pushed to within the **last 12 months**. This favors actively maintained projects. The filter applies to GitHub results, not npm. Use `--max-age` to adjust:
 
 ```bash
 # Only tools updated in the last 6 months
@@ -219,6 +213,8 @@ export AI_MODEL="claude-sonnet-4-20250514"
 export GITHUB_TOKEN="ghp_..."
 ```
 
+Lyra reads these from the process environment only. It does not load a `.env` file. To use one, run `node --env-file=.env "$(which lyra-discover)" discover` or export the variables from your shell.
+
 ### First Discovery
 
 ```bash
@@ -229,10 +225,13 @@ lyra-discover discover --sources github,npm --limit 10
 lyra-discover discover --dry-run --limit 20
 
 # Analyze a specific GitHub repository
-lyra-discover analyze-repo anthropics claude-mcp
+lyra-discover analyze-repo modelcontextprotocol servers
 
 # Analyze an npm package
 lyra-discover analyze-npm @modelcontextprotocol/server-github
+
+# Print one JSON document on stdout (progress goes to stderr)
+lyra-discover discover --json --limit 5 > tools.json
 
 # Check available AI providers
 lyra-discover providers
@@ -249,10 +248,10 @@ lyra-discover templates
 
 | Flag | Alias | Description | Default |
 |------|-------|-------------|---------|
-| `--provider` | `-p` | AI provider (`openai` or `anthropic`) | Auto-detect from env |
-| `--model` | `-m` | AI model to use | Provider default |
-| `--version` | `-V` | Show version number | — |
-| `--help` | `-h` | Show help | — |
+| `--version` | `-V` | Show version number | none |
+| `--help` | `-h` | Show help | none |
+
+`--provider` and `--model` are options of `discover`, `analyze-repo` and `analyze-npm`, not global flags.
 
 ### Commands
 
@@ -266,10 +265,11 @@ lyra-discover discover [options]
 
 | Option | Alias | Description | Default |
 |--------|-------|-------------|---------|
-| `--sources` | `-s` | Comma-separated sources: `github`, `npm`, `awesome-list` | `github,npm` |
-| `--limit` | `-l` | Maximum tools to discover per source | `5` |
-| `--max-age` | `-a` | Maximum age in months for discovered repos | `12` |
+| `--sources` | `-s` | Comma-separated sources. Only `github` and `npm` are implemented | `github,npm` |
+| `--limit` | `-l` | Maximum tools to request from each source, and to analyze in total | `5` |
+| `--max-age` | `-a` | Maximum age in months for GitHub repos (by last push) | `12` |
 | `--dry-run` | `-d` | List tools without AI analysis | `false` |
+| `--json` | `-j` | Print results as a JSON array on stdout; progress goes to stderr | `false` |
 | `--provider` | `-p` | AI provider to use | Auto-detect |
 | `--model` | `-m` | AI model to use | Provider default |
 
@@ -290,7 +290,12 @@ lyra-discover discover --provider anthropic --model claude-sonnet-4-20250514
 
 # Use OpenAI GPT-4o for analysis
 lyra-discover discover --provider openai --model gpt-4o
+
+# Machine-readable output
+lyra-discover discover --json --limit 10 | jq '.[].tool.name'
 ```
+
+With `--json`, the results array is printed to stdout. `--json --dry-run` prints `[]` because a dry run produces no analysis results.
 
 **Example Output:**
 
@@ -343,6 +348,7 @@ lyra-discover analyze-repo <owner> <repo> [options]
 
 | Option | Alias | Description |
 |--------|-------|-------------|
+| `--json` | `-j` | Print the result as JSON on stdout; progress goes to stderr |
 | `--provider` | `-p` | AI provider to use |
 | `--model` | `-m` | AI model to use |
 
@@ -353,10 +359,10 @@ lyra-discover analyze-repo <owner> <repo> [options]
 lyra-discover analyze-repo modelcontextprotocol servers
 
 # Analyze with specific model
-lyra-discover analyze-repo anthropics claude-mcp --model gpt-4o
+lyra-discover analyze-repo modelcontextprotocol servers --provider openai --model gpt-4o
 
-# Analyze a community MCP server
-lyra-discover analyze-repo punkpeye mcp-server-obsidian
+# Save the result as JSON
+lyra-discover analyze-repo modelcontextprotocol servers --json > analysis.json
 ```
 
 **Example Output:**
@@ -396,6 +402,7 @@ lyra-discover analyze-npm <package> [options]
 
 | Option | Alias | Description |
 |--------|-------|-------------|
+| `--json` | `-j` | Print the result as JSON on stdout; progress goes to stderr |
 | `--provider` | `-p` | AI provider to use |
 | `--model` | `-m` | AI model to use |
 
@@ -408,7 +415,7 @@ lyra-discover analyze-npm @modelcontextprotocol/server-filesystem
 lyra-discover analyze-npm @modelcontextprotocol/server-slack
 
 # Analyze community packages
-lyra-discover analyze-npm mcp-server-sqlite
+lyra-discover analyze-npm mcp-server-sqlite --json
 ```
 
 ---
@@ -636,11 +643,11 @@ Lyra analyzes tools and automatically selects from 8 plugin templates:
 | `mcp-http` | HTTP/SSE | MCP | Remote MCP servers | Has MCP SDK + HTTP server code, publicly accessible URL |
 | `mcp-stdio` | stdio | MCP | Local MCP servers | Has MCP SDK + `bin` entry in package.json, runs via npx |
 | `openapi` | HTTP | OpenAPI | REST API integrations | Has OpenAPI/Swagger spec file or documentation |
-| `standalone` | — | Standalone | Interactive applications | Needs complex UI, React components, data visualization |
-| `markdown` | — | Markdown | Documentation/content | Outputs formatted text, reports, documentation |
-| `default` | — | Default | Configurable plugins | Needs settings UI, configuration options |
-| `settings` | — | Default | User preferences | Stores user preferences, personalization |
-| `basic` | — | Default | Simple functions | Simple data lookups, basic API calls |
+| `standalone` | none | Standalone | Interactive applications | Needs complex UI, React components, data visualization |
+| `markdown` | none | Markdown | Documentation/content | Outputs formatted text, reports, documentation |
+| `default` | none | Default | Configurable plugins | Needs settings UI, configuration options |
+| `settings` | none | Default | User preferences | Stores user preferences, personalization |
+| `basic` | none | Default | Simple functions | Simple data lookups, basic API calls |
 
 ### AI Decision Priority
 
@@ -671,10 +678,10 @@ Lyra Tool Discovery is part of a larger automation toolchain for the SperaxOS ec
 └─────────────────┘     └─────────────────┘     └─────────────────┘     └─────────────────┘
 ```
 
-1. **Discovery** (this tool) — Finds tools on GitHub/npm, analyzes with AI, generates configs
-2. **Conversion** — [github-to-mcp](https://github.com/nirholas/github-to-mcp) converts repos to MCP servers
-3. **Registry** — [plugin.delivery](https://github.com/nirholas/plugin.delivery) hosts the plugin marketplace
-4. **Consumption** — SperaxOS users discover and install plugins
+1. **Discovery** (this tool): Finds tools on GitHub/npm, analyzes with AI, generates configs
+2. **Conversion**: [github-to-mcp](https://github.com/nirholas/github-to-mcp) converts repos to MCP servers
+3. **Registry**: [plugin.delivery](https://github.com/nirholas/plugin.delivery) hosts the plugin marketplace
+4. **Consumption**: SperaxOS users discover and install plugins
 
 ### Automated PR Workflow
 
@@ -698,7 +705,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       
       - name: Install Lyra
         run: npm install -g @nirholas/lyra-tool-discovery
@@ -708,7 +715,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          lyra-discover discover \
+          lyra-discover discover --json \
             --sources github,npm \
             --limit 50 \
             > discovered-tools.json
@@ -735,45 +742,9 @@ jobs:
 | `AI_MODEL` | Override default model | `gpt-4o`, `claude-sonnet-4-20250514` |
 | `GITHUB_TOKEN` | GitHub token for higher rate limits | `ghp_...` |
 
-### Configuration File (Coming Soon)
+### Configuration Files
 
-Support for `discovery.config.json`:
-
-```json
-{
-  "sources": {
-    "github": {
-      "enabled": true,
-      "searchQueries": [
-        "mcp server in:name,description",
-        "modelcontextprotocol in:readme",
-        "@modelcontextprotocol in:readme"
-      ],
-      "minStars": 10
-    },
-    "npm": {
-      "enabled": true,
-      "keywords": ["mcp", "model-context-protocol", "mcp-server"],
-      "scopes": ["@modelcontextprotocol"]
-    }
-  },
-  "ai": {
-    "provider": "anthropic",
-    "model": "claude-sonnet-4-20250514",
-    "maxTokens": 4096
-  },
-  "output": {
-    "format": "json",
-    "path": "./data/discovered-tools.json",
-    "includeMetadata": true
-  },
-  "filters": {
-    "requireMCPSupport": true,
-    "requireLicense": true,
-    "excludeArchived": true
-  }
-}
-```
+Lyra has no configuration file and does not read `.env`. All settings come from the environment variables above and the command-line flags. Flags override environment variables. See [docs/cli/configuration.md](docs/cli/configuration.md).
 
 ---
 
@@ -783,7 +754,7 @@ Support for `discovery.config.json`:
 
 ```bash
 # Discover tools and save to file
-lyra-discover discover --sources github,npm --limit 20 > tools.json
+lyra-discover discover --json --sources github,npm --limit 20 > tools.json
 
 # Parse with jq
 cat tools.json | jq '.[] | {name: .tool.name, template: .decision.template}'
@@ -795,8 +766,7 @@ cat tools.json | jq '.[] | {name: .tool.name, template: .decision.template}'
 # Create a list of repos to analyze
 repos=(
   "modelcontextprotocol/servers"
-  "anthropics/claude-mcp"
-  "punkpeye/mcp-server-obsidian"
+  "modelcontextprotocol/typescript-sdk"
 )
 
 # Analyze each repo
@@ -878,28 +848,23 @@ lyra-discover discover --dry-run --sources github --limit 50
 #   Source: github
 #   URL: https://github.com/modelcontextprotocol/servers
 #   MCP: Yes
-# [DRY RUN] Would analyze: claude-mcp
-#   Source: github
-#   URL: https://github.com/anthropics/claude-mcp
-#   MCP: Yes
 # ...
 ```
 
 ### Example 6: Generate Quick Import for SperaxOS
 
 ```typescript
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
+import { ToolDiscovery, AIAnalyzer } from '@nirholas/lyra-tool-discovery';
 
 const discovery = new ToolDiscovery();
 const result = await discovery.analyzeNpmPackage('@modelcontextprotocol/server-github');
 
 // The quick import format can be directly pasted into SperaxOS
-console.log(`Add this to your MCP configuration:`);
-console.log(JSON.stringify({
-  mcpServers: {
-    [result.tool.name]: result.decision.config.customParams?.mcp
-  }
-}, null, 2));
+if (result) {
+  const ai = new AIAnalyzer();
+  console.log('Add this to your MCP configuration:');
+  console.log(ai.generateQuickImport(result.decision));
+}
 ```
 
 ---
@@ -918,25 +883,21 @@ cd lyra-tool-discovery
 # Install dependencies
 pnpm install
 
-# Set up environment
-cp .env.example .env
-# Edit .env with your API keys
+# Install with the lockfile (Node.js 22.20+ or 24.5+)
+pnpm install --frozen-lockfile
 
-# Run in development mode
+# Run in development mode (no API key needed for --dry-run)
 pnpm dev discover --dry-run
 
-# Build
+# Type-check, build and test
+pnpm typecheck
 pnpm build
-
-# Run tests
 pnpm test
 ```
 
 ### Code Style
 
-- We use **TypeScript** with strict mode
-- **ESLint** for linting
-- **Prettier** for formatting
+- We use **TypeScript** with strict mode (`pnpm typecheck`)
 - Write **JSDoc comments** for public APIs
 - Follow **conventional commits** for commit messages
 
@@ -946,18 +907,18 @@ pnpm test
 2. Create a feature branch: `git checkout -b feature/amazing-feature`
 3. Make your changes
 4. Add tests if applicable
-5. Run `pnpm build` and `pnpm test`
+5. Run `pnpm typecheck`, `pnpm build` and `pnpm test`
 6. Commit with conventional commit message: `feat: add amazing feature`
 7. Push to your fork: `git push origin feature/amazing-feature`
 8. Open a Pull Request
 
 ### Areas for Contribution
 
-- 🔌 **New Sources** — Add support for Smithery, OpenAPI Directory, RapidAPI
-- 🤖 **AI Providers** — Add support for Gemini, Mistral, local models
-- 📝 **Documentation** — Improve examples, add tutorials
-- 🧪 **Testing** — Add unit tests, integration tests
-- 🐛 **Bug Fixes** — Check the issues tab
+- 🔌 **New Sources**: Add support for Smithery, OpenAPI Directory, RapidAPI
+- 🤖 **AI Providers**: Add support for Gemini, Mistral, local models
+- 📝 **Documentation**: Improve examples, add tutorials
+- 🧪 **Testing**: Add unit tests, integration tests
+- 🐛 **Bug Fixes**: Check the issues tab
 
 ---
 
@@ -972,8 +933,14 @@ No. Lyra discovers and classifies MCP servers. It runs as a CLI or is imported a
 ### Which AI providers does it support?
 OpenAI and Anthropic. Set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. If both are set, OpenAI is used unless `AI_PROVIDER=anthropic` or `--provider anthropic` is given. Default models are `gpt-4o` and `claude-sonnet-4-20250514`; override with `AI_MODEL` or `--model`.
 
-### Can I run it without an AI key?
-Yes, with `--dry-run`: it lists discovered tools without calling an AI model.
+### Does it need an API key?
+Classification needs an `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. `--dry-run` needs none: it lists discovered tools without calling an AI model. `GITHUB_TOKEN` is optional and only raises GitHub's rate limit.
+
+### What does it cost?
+Lyra has no usage fee of its own. Each tool it analyzes makes AI calls billed by your OpenAI or Anthropic account, and `--dry-run` makes none. GitHub and npm searches are free. The license terms are in the last FAQ answer.
+
+### Can I get JSON output?
+Yes. Add `--json` to `discover`, `analyze-repo` or `analyze-npm`. Stdout then holds one JSON document and all progress logs go to stderr, so `> file.json` and `| jq` work.
 
 ### Where does it search?
 GitHub (repositories) and npm (package registry), chosen with `--sources github,npm`. `GITHUB_TOKEN` is optional and raises GitHub's rate limit.
@@ -985,7 +952,7 @@ It keeps only results whose name, description or first 5,000 characters of READM
 Node.js 22.20+ or 24.5+, as declared in `engines`.
 
 ### What license is it under?
-MIT.
+The `LICENSE` file reads "All rights reserved": the software is proprietary and may not be used, copied, modified or distributed without the copyright owner's written permission. It is published on npm and GitHub, but that is not a grant of rights. Ask the owner, [nirholas](https://github.com/nirholas), for permission before using it.
 
 ---
 
@@ -998,41 +965,19 @@ MIT.
 | [SperaxOS](https://sperax.io) | AI-native operating system |
 | [lyra-registry](https://github.com/nirholas/lyra-registry) | Curated registry of discovered plugins |
 | [UCAI](https://github.com/nirholas/ucai) | Universal Context AI framework |
-| [MCP SDK](https://github.com/modelcontextprotocol/sdk) | Official Model Context Protocol SDK |
+| [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | Official Model Context Protocol SDK |
 
 ---
 
 ## 📄 License
 
-MIT License © 2024 [nirholas](https://github.com/nirholas)
-
-```
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+Copyright 2026 nirholas. All rights reserved. This software is proprietary and may not be used, copied, modified, distributed, translated, or made available to any third party without the express written permission of the copyright owner. See [LICENSE](LICENSE).
 
 ---
 
 ## 🙏 Credits
 
-- made by nich [Model Context Protocol](https://modelcontextprotocol.io) ecosystem
+- Made by [nirholas](https://github.com/nirholas) for the [Model Context Protocol](https://modelcontextprotocol.io) ecosystem
 - Powered by [OpenAI](https://openai.com) and [Anthropic](https://anthropic.com)
 - Inspired by the need to automate plugin discovery for SperaxOS
 
