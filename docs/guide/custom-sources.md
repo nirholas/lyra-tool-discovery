@@ -1,358 +1,69 @@
-# Custom Sources
+# Adding a Source
 
-Lyra Tool Discovery has an extensible architecture that allows you to create custom sources for discovering MCP tools and APIs.
+Only two sources are implemented today: `github` and `npm`. `DiscoverySource` also lists `smithery`, `mcp-directory`, `openapi-directory` and `rapidapi`, but those values are reserved names. `ToolDiscovery` prints `Source "<name>" not yet implemented` and skips them.
 
-## Source Interface
+The library has no plugin system and no runtime registration. You cannot pass your own source to `ToolDiscovery`, and the search terms in the built-in sources are not configurable. Adding a source means changing the library code, in a fork or a pull request. This page shows the three places to change.
 
-All sources must implement the search interface:
+## 1. Write the source class
 
-```typescript
-import type { DiscoveredTool } from '@nirholas/lyra-tool-discovery';
-
-interface DiscoverySource {
-  /**
-   * Search for MCP servers and tools
-   * @param limit Maximum number of results to return
-   * @returns Array of discovered tools
-   */
-  searchMCPServers(limit: number): Promise<DiscoveredTool[]>;
-}
-```
-
-## DiscoveredTool Type
-
-Each source returns `DiscoveredTool` objects:
+A source is a class with a search method that returns `DiscoveredTool[]`. `GitHubSource` and `NpmSource` in `src/sources/` are the reference. Each tool needs a unique `id`, a `name`, a `description`, a `source` value and a `sourceUrl`. Set `hasMCPSupport` when you can tell the tool is an MCP server, because `discover()` drops everything without it.
 
 ```typescript
-interface DiscoveredTool {
-  // Required fields
-  id: string;              // Unique identifier (e.g., "reddit:post-123")
-  name: string;            // Display name
-  description: string;     // Brief description
-  source: DiscoverySource; // Source identifier
-  sourceUrl: string;       // URL to original source
-  
-  // Optional metadata
-  license?: string;
-  author?: string;
-  homepage?: string;
-  repository?: string;
-  
-  // Type hints for AI
-  hasOpenAPI?: boolean;
-  hasMCPSupport?: boolean;
-  hasNpmPackage?: boolean;
-  
-  // Raw data for AI analysis
-  readme?: string;
-  packageJson?: Record<string, unknown>;
-  manifestUrl?: string;
-  mcpConfig?: MCPConnection;
-}
-```
-
-## Example: Reddit Source
-
-Here's a complete example of a custom source that discovers MCP tools from Reddit:
-
-```typescript
-// src/sources/reddit.ts
+// src/sources/example.ts
 import type { DiscoveredTool } from '../types.js';
 
-interface RedditPost {
-  data: {
-    id: string;
-    title: string;
-    selftext: string;
-    url: string;
-    author: string;
-    score: number;
-    permalink: string;
-  };
-}
-
-interface RedditResponse {
-  data: {
-    children: RedditPost[];
-  };
-}
-
-export class RedditSource {
-  private subreddits = ['mcp', 'LocalLLaMA', 'MachineLearning'];
-  
-  /**
-   * Search Reddit for MCP-related posts
-   */
+export class ExampleSource {
   async searchMCPServers(limit = 10): Promise<DiscoveredTool[]> {
-    const tools: DiscoveredTool[] = [];
-    
-    for (const subreddit of this.subreddits) {
-      if (tools.length >= limit) break;
-      
-      try {
-        const posts = await this.searchSubreddit(subreddit, limit - tools.length);
-        tools.push(...posts);
-      } catch (error) {
-        console.error(`Reddit search failed for r/${subreddit}:`, error);
-      }
-    }
-    
-    return tools.slice(0, limit);
-  }
-  
-  private async searchSubreddit(
-    subreddit: string, 
-    limit: number
-  ): Promise<DiscoveredTool[]> {
-    const query = encodeURIComponent('mcp server OR modelcontextprotocol');
-    const url = `https://www.reddit.com/r/${subreddit}/search.json?q=${query}&restrict_sr=1&limit=${limit}`;
-    
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'lyra-tool-discovery/1.0'
-      }
-    });
-    
+    const response = await fetch('https://registry.example.com/api/servers?limit=' + limit);
     if (!response.ok) {
-      throw new Error(`Reddit API error: ${response.status}`);
+      throw new Error(`Example registry error: ${response.status}`);
     }
-    
-    const data = await response.json() as RedditResponse;
-    
-    return data.data.children
-      .filter(post => this.isMCPRelated(post.data))
-      .map(post => this.postToTool(post.data, subreddit));
-  }
-  
-  private isMCPRelated(post: RedditPost['data']): boolean {
-    const text = `${post.title} ${post.selftext}`.toLowerCase();
-    return (
-      text.includes('mcp') ||
-      text.includes('model context protocol') ||
-      text.includes('modelcontextprotocol')
-    );
-  }
-  
-  private postToTool(post: RedditPost['data'], subreddit: string): DiscoveredTool {
-    // Extract GitHub links from post
-    const githubMatch = post.selftext.match(
-      /https?:\/\/github\.com\/[\w-]+\/[\w-]+/
-    );
-    
-    return {
-      id: `reddit:${post.id}`,
-      name: this.extractName(post.title),
-      description: post.title,
-      source: 'reddit' as any, // Custom source type
-      sourceUrl: `https://reddit.com${post.permalink}`,
-      author: post.author,
-      repository: githubMatch?.[0],
+
+    const servers = (await response.json()) as Array<{
+      slug: string;
+      title: string;
+      summary: string;
+      url: string;
+    }>;
+
+    return servers.map((server) => ({
+      id: `example:${server.slug}`,
+      name: server.title,
+      description: server.summary,
+      source: 'example',
+      sourceUrl: server.url,
       hasMCPSupport: true,
-      readme: post.selftext
-    };
-  }
-  
-  private extractName(title: string): string {
-    // Try to extract a tool name from the title
-    const match = title.match(/\[([^\]]+)\]|"([^"]+)"|'([^']+)'/);
-    if (match) {
-      return match[1] || match[2] || match[3];
-    }
-    // Fallback: use first few words
-    return title.split(/\s+/).slice(0, 3).join('-').toLowerCase();
+    }));
   }
 }
 ```
 
-## Registering Custom Sources
+`registry.example.com` is a placeholder host for illustration. Point the fetch at the real API of the registry you are adding.
 
-Currently, custom sources require modifying the main `ToolDiscovery` class:
+## 2. Add the name to `DiscoverySource`
 
-```typescript
-// src/index.ts
-import { RedditSource } from './sources/reddit.js';
+In `src/types.ts`, add your source name to the `DiscoverySource` union, or reuse one of the reserved names (for example `smithery`) if that is the registry you are adding.
 
-export class ToolDiscovery {
-  private reddit: RedditSource;
-  
-  constructor(aiConfig?: AIConfig) {
-    // ... existing initialization
-    this.reddit = new RedditSource();
-  }
-  
-  private async discoverFromSource(
-    source: DiscoverySource, 
-    limit: number
-  ): Promise<DiscoveredTool[]> {
-    switch (source) {
-      case 'github':
-        return this.github.searchMCPServers(limit);
-      case 'npm':
-        return this.npm.searchMCPServers(limit);
-      case 'reddit':
-        return this.reddit.searchMCPServers(limit);
-      default:
-        console.warn(`Source "${source}" not implemented`);
-        return [];
-    }
-  }
-}
-```
+## 3. Wire it into `ToolDiscovery`
 
-Update the types:
+`ToolDiscovery.discoverFromSource()` in `src/index.ts` is a `switch` over the source name. Add a case that calls your class:
 
 ```typescript
-// src/types.ts
-export type DiscoverySource = 
-  | 'github'
-  | 'npm' 
-  | 'reddit'  // Add custom source
-  | 'smithery'
-  | 'mcp-directory';
+case 'example':
+  return this.example.searchMCPServers(limit);
 ```
 
-## Using Your Custom Source
+Create the instance in the `ToolDiscovery` constructor next to `this.github` and `this.npm`. After that, `discover({ sources: ['example'] })` and the CLI flag `--sources example` work, because the CLI passes `--sources` straight through. Update the help text of that option in `src/cli.ts`, which lists `github,npm`.
 
-```bash
-# Use Reddit source
-lyra-discover discover --sources reddit --limit 10
+## Guidelines
 
-# Combine with other sources
-lyra-discover discover --sources github,npm,reddit --limit 20
-```
+- Throw on a non-OK response. `discover()` catches the error per source, logs it, and carries on with the other sources.
+- Respect rate limits. `GitHubSource` reads `GITHUB_TOKEN` for a higher limit. If your registry has a similar mechanism, read the token from an environment variable.
+- Deduplicate by `id`, as `NpmSource` does with a `Set`, when your search runs several queries.
+- Fetch the README or `package.json` when it is cheap, and put it in `readme` or `packageJson`: the AI step uses them to pick a template.
+- Add a test beside `src/__tests__/github.test.ts` and `src/__tests__/npm.test.ts` that mocks `fetch`.
 
-## Best Practices
+## Next steps
 
-### 1. Provide Rich Context
-
-The more data you provide, the better the AI analysis:
-
-```typescript
-return {
-  // Minimum fields
-  id: `source:${uniqueId}`,
-  name: toolName,
-  description: shortDescription,
-  source: 'mysource',
-  sourceUrl: url,
-  
-  // Rich context for AI
-  readme: fullDocumentation,        // AI reads this!
-  packageJson: configData,          // Helps detect MCP SDK
-  hasMCPSupport: detectedMCP,       // Speeds up filtering
-  repository: githubUrl             // Can fetch more data
-};
-```
-
-### 2. Handle Errors Gracefully
-
-```typescript
-async searchMCPServers(limit: number): Promise<DiscoveredTool[]> {
-  try {
-    return await this.fetchTools(limit);
-  } catch (error) {
-    console.error(`Source error:`, error);
-    return []; // Return empty, don't crash
-  }
-}
-```
-
-### 3. Implement Caching
-
-```typescript
-class CachedSource {
-  private cache = new Map<string, { data: DiscoveredTool[], expires: number }>();
-  private ttl = 5 * 60 * 1000; // 5 minutes
-  
-  async searchMCPServers(limit: number): Promise<DiscoveredTool[]> {
-    const key = `search:${limit}`;
-    const cached = this.cache.get(key);
-    
-    if (cached && cached.expires > Date.now()) {
-      return cached.data;
-    }
-    
-    const data = await this.fetchTools(limit);
-    this.cache.set(key, { data, expires: Date.now() + this.ttl });
-    return data;
-  }
-}
-```
-
-### 4. Respect Rate Limits
-
-```typescript
-class RateLimitedSource {
-  private lastRequest = 0;
-  private minInterval = 1000; // 1 second between requests
-  
-  private async rateLimitedFetch(url: string): Promise<Response> {
-    const now = Date.now();
-    const wait = Math.max(0, this.minInterval - (now - this.lastRequest));
-    
-    if (wait > 0) {
-      await new Promise(resolve => setTimeout(resolve, wait));
-    }
-    
-    this.lastRequest = Date.now();
-    return fetch(url);
-  }
-}
-```
-
-### 5. Deduplicate Results
-
-```typescript
-const seen = new Set<string>();
-const unique: DiscoveredTool[] = [];
-
-for (const tool of results) {
-  // Dedupe by repository URL
-  const key = tool.repository || tool.sourceUrl;
-  if (!seen.has(key)) {
-    seen.add(key);
-    unique.push(tool);
-  }
-}
-```
-
-## Example: Discord Source
-
-Another example for discovering MCP tools from Discord:
-
-```typescript
-export class DiscordSource {
-  private webhookUrl: string;
-  
-  constructor(webhookUrl?: string) {
-    this.webhookUrl = webhookUrl || process.env.DISCORD_WEBHOOK_URL || '';
-  }
-  
-  async searchMCPServers(limit: number): Promise<DiscoveredTool[]> {
-    // Implementation using Discord API
-    // to search specific channels for MCP mentions
-    throw new Error('Not implemented');
-  }
-}
-```
-
-## Future: Plugin Architecture
-
-We're planning a plugin architecture for sources:
-
-```typescript
-// Future API (not yet implemented)
-import { registerSource } from '@nirholas/lyra-tool-discovery';
-
-registerSource('reddit', new RedditSource());
-registerSource('discord', new DiscordSource());
-
-// CLI would automatically discover registered sources
-lyra-discover discover --sources reddit,discord
-```
-
-## Next Steps
-
-- [Pipeline Integration](/guide/pipeline) - Build discovery pipelines
-- [GitHub Actions](/guide/github-actions) - Automate discovery
-- [API Reference](/api/) - Full API documentation
+- [Discovery Sources](/guide/sources) for how the built-in sources search
+- [Types](/api/types) for `DiscoveredTool` and `DiscoverySource`

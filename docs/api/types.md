@@ -89,7 +89,7 @@ interface DiscoveryResult {
 
 ### DiscoverySource
 
-Available discovery sources.
+Source names. Only `'github'` and `'npm'` are implemented; the other values are reserved and are skipped with a "not yet implemented" message.
 
 ```typescript
 type DiscoverySource = 
@@ -110,7 +110,8 @@ interface DiscoveryOptions {
   sources?: DiscoverySource[];  // Default: ['github', 'npm']
   limit?: number;                // Default: 10
   dryRun?: boolean;              // Default: false
-  outputDir?: string;            // Output directory
+  outputDir?: string;            // Declared but not used: nothing is written to disk
+  maxAgeMonths?: number;         // Default: 12 (GitHub only)
 }
 ```
 

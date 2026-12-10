@@ -5,12 +5,11 @@ export default defineConfig({
   description: 'AI-powered tool discovery for the MCP ecosystem',
   
   head: [
-    ['link', { rel: 'icon', href: '/favicon.ico' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#7c3aed' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'Lyra Tool Discovery' }],
     ['meta', { property: 'og:description', content: 'AI-powered tool discovery for the MCP ecosystem' }],
-    ['meta', { property: 'og:image', content: '/og-image.png' }],
   ],
 
   themeConfig: {
@@ -52,7 +51,7 @@ export default defineConfig({
         {
           text: 'Advanced',
           items: [
-            { text: 'Custom Sources', link: '/guide/custom-sources' },
+            { text: 'Adding a Source', link: '/guide/custom-sources' },
             { text: 'Pipeline Integration', link: '/guide/pipeline' },
             { text: 'GitHub Actions', link: '/guide/github-actions' },
           ]
@@ -86,9 +85,6 @@ export default defineConfig({
           items: [
             { text: 'Overview', link: '/examples/' },
             { text: 'Basic Discovery', link: '/examples/basic-discovery' },
-            { text: 'Custom AI Config', link: '/examples/custom-ai' },
-            { text: 'Batch Processing', link: '/examples/batch-processing' },
-            { text: 'GitHub Actions', link: '/examples/github-actions' },
           ]
         }
       ]

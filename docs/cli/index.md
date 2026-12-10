@@ -49,7 +49,7 @@ lyra-discover <command> [options]
 
 | Command | Description |
 |---------|-------------|
-| `discover` | Search for MCP tools across sources |
+| `discover` | Search GitHub and npm for crypto, DeFi and web3 MCP tools and analyze them |
 | `analyze-repo` | Analyze a specific GitHub repository |
 | `analyze-npm` | Analyze a specific npm package |
 | `providers` | Show available AI providers |

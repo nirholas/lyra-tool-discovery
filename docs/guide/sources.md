@@ -232,10 +232,10 @@ interface DiscoverySource {
 }
 ```
 
-See [Custom Sources](/guide/custom-sources) to implement your own.
+See [Adding a Source](/guide/custom-sources) to contribute one.
 
 ## Next Steps
 
-- [Custom Sources](/guide/custom-sources) - Create your own source
+- [Adding a Source](/guide/custom-sources) - Contribute a new source
 - [Configuration](/guide/configuration) - Full config reference
 - [CLI Reference](/cli/commands) - Command documentation

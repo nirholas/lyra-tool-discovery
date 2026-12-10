@@ -61,8 +61,10 @@ export GITHUB_TOKEN="ghp_..."
 Create a token at [github.com/settings/tokens](https://github.com/settings/tokens)
 
 ::: tip
-Lyra auto-detects which provider to use based on available environment variables. If both are set, OpenAI is used by default. Override with `--provider anthropic`.
+Lyra picks the provider from `AI_PROVIDER`, else from whichever key is set. If both are set, OpenAI is used. Override with `--provider anthropic`. See [AI Providers](/guide/ai-providers).
 :::
+
+Environment variables must be exported in your shell. A `.env` file is not loaded.
 
 ## Check Provider Status
 
@@ -72,7 +74,7 @@ Verify your AI provider configuration:
 lyra-discover providers
 ```
 
-Expected output:
+Expected output with both keys set:
 
 ```
 🤖 AI Provider Configuration
@@ -89,76 +91,53 @@ Override with env vars or CLI flags:
 
 ## Your First Discovery
 
-### Dry Run (No AI Costs)
+### Dry Run (No AI)
 
-Start with a dry run to see what tools would be discovered:
+Start with a dry run to see which tools would be analyzed. It needs no AI key:
 
 ```bash
-lyra-discover discover --dry-run --limit 3
+lyra-discover discover --dry-run --sources npm --limit 2
 ```
 
-This searches GitHub and npm but skips AI analysis:
+This searches npm, applies the crypto and MCP filters, and skips the AI step:
 
 ```
-🔍 Discovering tools from: github, npm
-  Found 5 from github
-  Found 5 from npm
+🤖 AI Provider: anthropic (claude-sonnet-4-20250514)
+🔍 Discovering crypto/DeFi/web3 tools from: npm
+📅 Max age: 12 months
+  Found 2 from npm
 
-📊 Total discovered: 10 tools
-🔌 MCP-compatible: 8 tools
+📊 Total discovered: 2 tools
+🪙 Crypto-related: 2 tools
+🔌 MCP-compatible: 2 tools
 
-[DRY RUN] Would analyze: mcp-server-github
-  Source: github
-  URL: https://github.com/modelcontextprotocol/servers
-  MCP: Yes
-
-[DRY RUN] Would analyze: @modelcontextprotocol/server-filesystem
+[DRY RUN] Would analyze: @jasonruan/mcp-crypto-tools
   Source: npm
-  URL: https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem
+  URL: https://www.npmjs.com/package/@jasonruan/mcp-crypto-tools
   MCP: Yes
 ```
+
+The first line is the provider that would be used. The tools are live search results, so yours will differ.
 
 ### Full Discovery
 
-Run with AI analysis:
+Run with AI analysis (needs an API key):
 
 ```bash
-lyra-discover discover --sources github --limit 3
+lyra-discover discover --sources npm --limit 3
 ```
 
-Output:
+For each tool the output has this shape:
 
 ```
-🔍 Discovering tools from: github
-  Found 5 from github
-
-📊 Total discovered: 5 tools
-🔌 MCP-compatible: 5 tools
-
-🤖 AI Provider: anthropic (claude-sonnet-4-20250514)
-
-🤖 Analyzing: mcp-server-github...
+🤖 Analyzing: <tool name>...
   Template: mcp-stdio
-  Reasoning: This is an npm package that runs locally via npx
-
-✅ Analyzed 3 tools
-
-📦 Generated Configs:
-
---- mcp-server-github ---
-Template: mcp-stdio
-Config: {
-  "identifier": "mcp-server-github",
-  "customParams": {
-    "mcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"]
-    },
-    "description": "GitHub API access via MCP"
-  }
-}
+  Reasoning: <the AI's explanation>
+  Quick Import:
+{ ...mcpServers JSON... }
 ```
+
+When all tools are done it prints `✅ Analyzed N tools` and a `📦 Generated Configs:` block with the template and the full plugin config of each tool. Add `--json` to get the results as a JSON array on stdout instead (progress goes to stderr).
 
 ## Analyze a Specific Repository
 
@@ -175,37 +154,36 @@ Output:
 🤖 Analyzing...
 
 ✅ Analysis complete:
-  Template: mcp-stdio
-  Reasoning: Official MCP servers collection with multiple STDIO-based tools
+  Template: <template chosen by the AI>
+  Reasoning: <the AI's explanation>
 
 📋 Quick Import JSON:
-{
-  "mcpServers": {
-    "mcp-servers": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-everything"]
-    }
-  }
-}
+{ ...printed only for MCP templates... }
 ```
+
+The command exits with code 1 when the repository is not found.
 
 ## Analyze an npm Package
 
 Analyze a specific npm package:
 
 ```bash
-lyra-discover analyze-npm @anthropic-ai/mcp-server-langchain
+lyra-discover analyze-npm @modelcontextprotocol/server-memory
 ```
+
+It prints the same shape of output as `analyze-repo`.
 
 ## Understanding the Output
 
-Each discovered tool produces:
+Each analyzed tool produces:
 
 | Field | Description |
 |-------|-------------|
 | `template` | One of 8 plugin templates |
 | `reasoning` | AI's explanation for the choice |
-| `config` | Ready-to-use plugin configuration |
+| `config` | Plugin configuration for that template |
+
+The config comes from the AI and is not validated against the template, so review it before you use it.
 
 ### Template Types
 
@@ -222,7 +200,7 @@ Each discovered tool produces:
 
 ## Next Steps
 
-- [Configuration](/guide/configuration) - Customize discovery behavior
+- [Configuration](/guide/configuration) - Environment variables and flags
 - [AI Providers](/guide/ai-providers) - Configure OpenAI vs Anthropic
 - [CLI Commands](/cli/commands) - Full command reference
-- [Examples](/examples/) - Real-world usage examples
+- [Examples](/examples/) - Runnable examples

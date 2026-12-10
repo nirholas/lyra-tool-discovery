@@ -1,6 +1,6 @@
 # What is Lyra Tool Discovery?
 
-Lyra Tool Discovery is an AI-powered tool that automatically discovers MCP (Model Context Protocol) servers and tools from GitHub and npm, analyzes them using OpenAI or Anthropic, and determines the best plugin template for integration with SperaxOS.
+Lyra Tool Discovery is a CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP (Model Context Protocol) servers, analyzes them using OpenAI or Anthropic, and determines the best plugin template for integration with SperaxOS.
 
 ## The Problem It Solves
 
@@ -35,8 +35,8 @@ flowchart TB
     end
 ```
 
-1. **Discovery Phase** - Searches multiple sources for MCP-compatible tools
-2. **Data Collection** - Fetches README, package.json, and code structure
+1. **Discovery Phase** - Searches GitHub and npm for crypto, DeFi and web3 MCP tools
+2. **Data Collection** - Fetches the README and package.json
 3. **AI Analysis** - Sends structured data to OpenAI or Anthropic
 4. **Template Decision** - AI selects from 8 plugin templates
 5. **Config Generation** - Produces ready-to-use plugin configuration
@@ -64,18 +64,17 @@ Analyze the MCP ecosystem to understand what tools are available.
 
 ## Key Features
 
-### 🔍 Multi-Source Discovery
+### Multi-Source Discovery
 - GitHub repository search
 - npm package search
-- Extensible source architecture (coming: Smithery, MCP Directory)
+- Only these two sources are implemented. Adding another means changing the code, see [Adding a Source](/guide/custom-sources)
 
-### 🤖 Intelligent AI Analysis
-- Parses README files for usage patterns
-- Analyzes package.json for dependencies and entry points
-- Detects MCP SDK usage automatically
-- Understands OpenAPI specifications
+### AI Analysis
+- Reads the README (first 2000 characters) and the package.json name, description, `bin` and keywords
+- Marks a tool as MCP-compatible from signals such as the `mcp` topic or keyword, `mcp` in the name or README, or a dependency on `@modelcontextprotocol/sdk`
+- Asks OpenAI or Anthropic to pick one of the eight templates and write its config
 
-### 📦 8 Plugin Templates
+### 8 Plugin Templates
 | Template | Description |
 |----------|-------------|
 | `mcp-http` | Remote MCP server via HTTP |
@@ -87,7 +86,7 @@ Analyze the MCP ecosystem to understand what tools are available.
 | `default` | Plugin with settings UI |
 | `settings` | User preferences storage |
 
-### ⚡ CLI and Programmatic API
+### CLI and Programmatic API
 - Quick CLI commands for immediate results
 - Full TypeScript API for integration
 - JSON output for piping to other tools

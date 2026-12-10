@@ -386,6 +386,5 @@ jobs:
 
 ## Next Steps
 
-- [Examples](/examples/) - More example workflows
-- [Batch Processing](/examples/batch-processing) - Process many tools
+- [Examples](/examples/) - Runnable scripts, including batch processing
 - [Pipeline Integration](/guide/pipeline) - Full pipeline setup

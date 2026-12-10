@@ -66,11 +66,19 @@ interface DiscoveryOptions {
   sources?: DiscoverySource[];  // Default: ['github', 'npm']
   limit?: number;                // Default: 10
   dryRun?: boolean;              // Default: false
-  outputDir?: string;            // Output directory for files
+  maxAgeMonths?: number;         // Default: 12 (GitHub only: last push)
+  outputDir?: string;            // Declared but not used: nothing is written to disk
 }
-
-type DiscoverySource = 'github' | 'npm' | 'smithery' | 'mcp-directory';
 ```
+
+| Option | Description |
+|--------|-------------|
+| `sources` | Where to search. Only `'github'` and `'npm'` are implemented. Any other `DiscoverySource` value prints `Source "<name>" not yet implemented` and is skipped. |
+| `limit` | Passed to each source as its search size, and also the maximum number of tools analyzed after filtering. |
+| `dryRun` | Runs the search and filters, prints `[DRY RUN] Would analyze: ...` for each candidate, and skips the AI. The returned array is empty. |
+| `maxAgeMonths` | Ignores GitHub repositories not pushed to within this many months. |
+
+`discover()` keeps only tools whose name, description or README (first 5000 characters) mention a crypto, DeFi or web3 keyword, and then only tools with `hasMCPSupport` set. The search queries and keyword list are built in.
 
 #### Returns
 
@@ -97,8 +105,8 @@ const results = await discovery.discover({
   limit: 20
 });
 
-// Dry run (no AI analysis)
-const results = await discovery.discover({
+// Dry run: prints the candidates, no AI call, returns []
+await discovery.discover({
   sources: ['github', 'npm'],
   limit: 50,
   dryRun: true
@@ -164,7 +172,7 @@ analyzeNpmPackage(name: string): Promise<DiscoveryResult | null>
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `name` | `string` | Package name (with or without scope) |
+| `name` | `string` | Package name, with its scope if it has one |
 
 #### Returns
 
@@ -179,7 +187,7 @@ const result = await discovery.analyzeNpmPackage(
 );
 
 // Unscoped package
-const result = await discovery.analyzeNpmPackage('mcp-server-sqlite');
+const result = await discovery.analyzeNpmPackage('mcp-crypto-price');
 
 if (result) {
   const config = result.generated.pluginConfig;
@@ -240,40 +248,26 @@ main().catch(console.error);
 
 ## Error Handling
 
+`discover()` catches a failing source or a failing tool, logs it, and continues, so it only throws for unexpected conditions. `analyzeGitHubRepo()` and `analyzeNpmPackage()` return `null` when the repository or package is not found, and throw when the fetch or the AI step fails.
+
 ```typescript
-import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
+import { ToolDiscovery, APIKeyError } from '@nirholas/lyra-tool-discovery';
 
-async function safeDiscover() {
-  const discovery = new ToolDiscovery();
+const discovery = new ToolDiscovery();
 
-  try {
-    const results = await discovery.discover({ limit: 10 });
-    return results;
-  } catch (error) {
-    if (error instanceof Error) {
-      // Handle specific errors
-      if (error.message.includes('No API key')) {
-        console.error('❌ Missing API key');
-        console.log('Set OPENAI_API_KEY or ANTHROPIC_API_KEY');
-        return [];
-      }
-      
-      if (error.message.includes('rate limit')) {
-        console.error('⏳ Rate limited, waiting...');
-        await new Promise(r => setTimeout(r, 60000));
-        return discovery.discover({ limit: 10 });
-      }
-      
-      if (error.message.includes('404')) {
-        console.error('🔍 Resource not found');
-        return [];
-      }
-    }
-    
-    throw error; // Re-throw unknown errors
+try {
+  const result = await discovery.analyzeGitHubRepo('modelcontextprotocol', 'servers');
+  console.log(result ? result.decision.template : 'Repository not found');
+} catch (error) {
+  if (error instanceof APIKeyError) {
+    console.error(error.message);
+  } else {
+    throw error;
   }
 }
 ```
+
+The error classes and retry helpers are listed in the [API overview](/api/#errors).
 
 ## Next Steps
 

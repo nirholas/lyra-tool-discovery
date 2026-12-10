@@ -17,12 +17,18 @@ new AIAnalyzer(config?: AIConfig)
 ### Parameters
 
 ```typescript
+import type { AIConfig, AIProvider } from '@nirholas/lyra-tool-discovery';
+
+type AIProvider = 'anthropic' | 'openai';
+
 interface AIConfig {
-  provider?: 'openai' | 'anthropic';
+  provider?: AIProvider;
   apiKey?: string;
   model?: string;
 }
 ```
+
+The constructor prints `AI Provider: <provider> (<model>)` to the console. It does not need a key. The provider client is created on the first `analyzeAndDecide()` call, which throws `APIKeyError` when neither `apiKey` nor the provider's environment variable is set.
 
 ### Examples
 
@@ -62,6 +68,8 @@ analyzeAndDecide(tool: DiscoveredTool): Promise<TemplateDecision>
 
 #### Returns
 
+The tool name, description, links, README (first 2000 characters), `package.json` highlights, MCP config and type hints are sent to the provider in one request of up to 2000 output tokens. The reply must contain a JSON object, which is returned as `template`, `reasoning` and `config`. The reply is not schema-checked beyond being valid JSON.
+
 ```typescript
 interface TemplateDecision {
   template: PluginTemplate;
@@ -88,9 +96,9 @@ import { AIAnalyzer, GitHubSource } from '@nirholas/lyra-tool-discovery';
 const github = new GitHubSource();
 const analyzer = new AIAnalyzer({ provider: 'anthropic' });
 
-// Get a tool
-const tools = await github.searchMCPServers(1);
-const tool = tools[0];
+// Get a tool (search results are candidates, so check hasMCPSupport)
+const tools = await github.searchMCPServers(5);
+const tool = tools.find((t) => t.hasMCPSupport) ?? tools[0];
 
 // Analyze it
 const decision = await analyzer.analyzeAndDecide(tool);
@@ -136,6 +144,8 @@ if (quickImport) {
   console.log('MCP Servers:', Object.keys(config.mcpServers));
 }
 ```
+
+`auth` and `headers` are copied from the decision's MCP config when present, and `auth` is omitted when its type is `none`. The identifiers, URLs and tokens below are illustrative: the real values come from the AI's config for the tool.
 
 #### Output Format (HTTP)
 
@@ -239,33 +249,15 @@ Default models by provider:
 
 Override with `AI_MODEL` env var or `model` config option.
 
-## AI Prompt Structure
+## What is sent to the AI
 
-The analyzer uses a structured prompt:
+The prompt contains the descriptions of the eight templates, a block of tool information, and an instruction to answer with JSON only. The tool information is built from:
 
-```typescript
-const ANALYSIS_PROMPT = `You are analyzing a discovered tool...
-
-${TEMPLATE_DESCRIPTIONS}
-
-Tool Information:
-{TOOL_INFO}
-
-Respond with valid JSON only:
-{
-  "template": "one of 8 templates",
-  "reasoning": "explanation",
-  "config": { /* plugin config */ }
-}
-`;
-```
-
-The tool info includes:
-- Name, description, source URL
-- README content (truncated to 2000 chars)
-- package.json highlights
-- MCP config hints
-- Type indicators (hasMCP, hasOpenAPI, etc.)
+- Name, description, source, URL, author, license, homepage, repository
+- `Has OpenAPI`, `Has MCP Support` and `Has NPM Package` flags when set
+- The manifest URL and MCP config when present
+- `package.json` name, description, `bin` and keywords
+- The README, truncated to 2000 characters
 
 ## Complete Example
 
@@ -318,21 +310,24 @@ console.log(result.decision.template);
 ## Error Handling
 
 ```typescript
+import { AIAnalyzer, APIKeyError } from '@nirholas/lyra-tool-discovery';
+
 try {
   const decision = await analyzer.analyzeAndDecide(tool);
 } catch (error) {
-  if (error.message.includes('No AI client')) {
-    // API key not configured
-  } else if (error.message.includes('parsing failed')) {
-    // AI returned invalid JSON
-    console.error('AI response parsing failed');
-  } else if (error.message.includes('rate limit')) {
-    // Rate limited
-    await sleep(60000);
-    return analyzer.analyzeAndDecide(tool);
+  if (error instanceof APIKeyError) {
+    // No key for the selected provider
+    console.error(error.message);
+  } else if (error instanceof Error && error.message.startsWith('AI response parsing failed')) {
+    // The reply had no JSON object. The raw reply was printed with console.error.
+  } else {
+    // Provider SDK errors (invalid key, unknown model, rate limit) pass through unchanged
+    throw error;
   }
 }
 ```
+
+Provider errors are not wrapped in the library's error classes, so `RateLimitError` is never raised by `analyzeAndDecide()`. See the [error reference](/api/#errors).
 
 ## Next Steps
 

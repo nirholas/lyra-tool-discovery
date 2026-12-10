@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `getAvailableProviders`, `AIConfig` and `AIProvider` are now exported from the package root, as the docs already showed.
+- `pnpm typecheck` also typechecks `examples/` against the built library (`tsconfig.examples.json`).
 - `--json` (`-j`) on `discover`, `analyze-repo` and `analyze-npm`: stdout carries one JSON document and progress logs go to stderr, so `> file.json` and `| jq` work.
 
 ### Fixed
@@ -16,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pnpm-lock.yaml` recorded dependency specifiers that differ from `package.json`, so `pnpm install --frozen-lockfile` failed.
 
 ### Changed
+- `examples/` was rewritten: 11 scripts that use only the real API (the two custom-search-queries scripts, the pipeline and GitHub Action scripts described features that do not exist and were removed). `example:*` scripts in `package.json` follow the new names.
+- The docs pages for the API, AI providers, plugin templates, examples and getting started were rewritten against the code. Removed pages that documented things that do not exist: the OpenRouter guide and the examples pages for custom AI, batch processing and GitHub Actions. `docs/guide/custom-sources.md` now explains how to contribute a source instead of describing a plugin system.
 - README, `docs/`, `llms.txt`, `llms-full.txt`, `CITATION.cff` and the agent guides (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) were corrected to match the code and the `LICENSE` (all rights reserved). They no longer describe a config file, `.env` loading, custom search queries, provider fallback or an `awesome-list` source, none of which exist.
 - `.env.example` lists only the variables Lyra reads.
 - The documentation site gained `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `.well-known/security.txt` and a 404 page, plus canonical, Open Graph and JSON-LD metadata on the landing page.
