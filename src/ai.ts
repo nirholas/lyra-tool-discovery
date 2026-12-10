@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
+import { APIKeyError } from './errors.js';
 import type { 
   DiscoveredTool, 
   TemplateDecision, 
@@ -133,6 +134,7 @@ Respond with valid JSON only, no markdown:
 
 export class AIAnalyzer {
   private provider: AIProvider;
+  private apiKey?: string;
   private anthropic?: Anthropic;
   private openai?: OpenAI;
   private model: string;
@@ -141,19 +143,26 @@ export class AIAnalyzer {
     // Determine provider from config or env vars
     this.provider = config.provider || this.detectProvider();
     this.model = config.model || this.getDefaultModel();
-    
-    // Initialize the appropriate client
-    if (this.provider === 'anthropic') {
-      this.anthropic = new Anthropic({
-        apiKey: config.apiKey || process.env.ANTHROPIC_API_KEY
-      });
-    } else {
-      this.openai = new OpenAI({
-        apiKey: config.apiKey || process.env.OPENAI_API_KEY
-      });
-    }
+    this.apiKey = config.apiKey;
     
     console.log(`🤖 AI Provider: ${this.provider} (${this.model})`);
+  }
+  
+  /**
+   * Build the provider client on first use, so listing tools with --dry-run
+   * never needs an API key for the selected provider.
+   */
+  private getClient(): { anthropic: Anthropic } | { openai: OpenAI } {
+    if (this.provider === 'anthropic') {
+      const apiKey = this.apiKey || process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) throw new APIKeyError('anthropic');
+      this.anthropic ??= new Anthropic({ apiKey });
+      return { anthropic: this.anthropic };
+    }
+    const apiKey = this.apiKey || process.env.OPENAI_API_KEY;
+    if (!apiKey) throw new APIKeyError('openai');
+    this.openai ??= new OpenAI({ apiKey });
+    return { openai: this.openai };
   }
   
   /**
@@ -204,10 +213,11 @@ export class AIAnalyzer {
     const toolInfo = this.formatToolInfo(tool);
     const prompt = ANALYSIS_PROMPT.replace('{TOOL_INFO}', toolInfo);
     
+    const client = this.getClient();
     let text: string;
     
-    if (this.provider === 'anthropic' && this.anthropic) {
-      const response = await this.anthropic.messages.create({
+    if ('anthropic' in client) {
+      const response = await client.anthropic.messages.create({
         model: this.model,
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }]
@@ -216,16 +226,14 @@ export class AIAnalyzer {
       text = response.content[0].type === 'text' 
         ? response.content[0].text 
         : '';
-    } else if (this.openai) {
-      const response = await this.openai.chat.completions.create({
+    } else {
+      const response = await client.openai.chat.completions.create({
         model: this.model,
         max_tokens: 2000,
         messages: [{ role: 'user', content: prompt }]
       });
       
       text = response.choices[0]?.message?.content || '';
-    } else {
-      throw new Error('No AI client initialized');
     }
     
     return this.parseResponse(text);
