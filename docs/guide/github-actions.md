@@ -291,7 +291,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'discovery.config.json'
       - '.github/workflows/discovery.yml'
 ```
 
@@ -309,14 +308,18 @@ jobs:
     steps:
       - name: Parse Issue
         id: parse
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
-          # Extract tool name from issue body
-          TOOL=$(echo "${{ github.event.issue.body }}" | grep -oP 'Tool: \K.*')
-          echo "tool=$TOOL" >> $GITHUB_OUTPUT
+          # Extract tool name from issue body (passed through an env var, never inlined in the script)
+          TOOL=$(printf '%s' "$ISSUE_BODY" | grep -oP 'Tool: \K[@A-Za-z0-9._/-]+' | head -n 1)
+          echo "tool=$TOOL" >> "$GITHUB_OUTPUT"
       
       - name: Analyze Tool
+        env:
+          TOOL: ${{ steps.parse.outputs.tool }}
         run: |
-          lyra-discover analyze-npm ${{ steps.parse.outputs.tool }}
+          lyra-discover analyze-npm "$TOOL"
 ```
 
 ## Matrix Strategy for Multiple Sources

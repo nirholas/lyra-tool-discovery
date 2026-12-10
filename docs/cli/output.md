@@ -1,6 +1,8 @@
 # Output Formats
 
-The Lyra CLI outputs structured JSON that can be piped to other tools or saved to files.
+With `--json`, the Lyra CLI prints structured JSON on stdout that can be piped to other tools or saved to files. Progress logs go to stderr. Without `--json`, stdout holds human-readable progress text.
+
+`discover --json` prints an array of the objects below. `analyze-repo --json` and `analyze-npm --json` print one object, or `null` (exit code 1) when the repository or package is not found. `discover --json --dry-run` prints `[]`.
 
 ## JSON Output Structure
 
@@ -202,10 +204,12 @@ Output:
 
 ### To github-to-mcp
 
+github-to-mcp takes a GitHub URL, so pass it the source URL of each GitHub result:
+
 ```bash
 lyra-discover discover --json --limit 5 2>/dev/null \
-  | jq '.[] | select(.decision.template | startswith("mcp-"))' \
-  | github-to-mcp register
+  | jq -r '.[] | select(.tool.source == "github") | .tool.sourceUrl' \
+  | while read -r url; do npx -y @nirholas/github-to-mcp "$url"; done
 ```
 
 ### To a web API
@@ -213,8 +217,8 @@ lyra-discover discover --json --limit 5 2>/dev/null \
 ```bash
 lyra-discover discover --json --limit 5 2>/dev/null \
   | jq -c '.[]' \
-  | while read tool; do
-      curl -X POST https://api.plugin.delivery/register \
+  | while read -r tool; do
+      curl -X POST "$WEBHOOK_URL" \
         -H "Content-Type: application/json" \
         -d "$tool"
     done
@@ -238,14 +242,14 @@ lyra-discover analyze-repo --json owner repo 2>/dev/null \
 
 ## Separating Output from Logs
 
-The CLI writes:
+With `--json`, the CLI writes:
 - **stdout**: JSON results
 - **stderr**: Progress messages and logs
 
 ### Get only JSON
 
 ```bash
-lyra-discover discover --limit 5 2>/dev/null
+lyra-discover discover --json --limit 5 2>/dev/null
 ```
 
 ### Get only logs
@@ -264,7 +268,7 @@ lyra-discover discover --json --limit 5 > results.json 2> logs.txt
 
 ### Pretty Print (default)
 
-JSON is pretty-printed by default when output to terminal.
+`--json` output is always pretty-printed with two-space indentation.
 
 ### Compact JSON
 
@@ -307,7 +311,7 @@ done
 ```javascript
 import { execSync } from 'child_process';
 
-const output = execSync('lyra-discover discover --limit 5', {
+const output = execSync('lyra-discover discover --json --limit 5', {
   encoding: 'utf-8',
   stdio: ['pipe', 'pipe', 'ignore'] // Ignore stderr
 });
@@ -326,7 +330,7 @@ import subprocess
 import json
 
 result = subprocess.run(
-    ['lyra-discover', 'discover', '--limit', '5'],
+    ['lyra-discover', 'discover', '--json', '--limit', '5'],
     capture_output=True,
     text=True
 )
