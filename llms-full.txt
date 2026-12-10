@@ -1,18 +1,52 @@
-# lyra-tool-discovery
+# Lyra Tool Discovery
 
-> AI powered automation toolkit which acts as an agent that discovers MCP servers for you. Point it at GitHub/npm/configure your own discovery, let GPT or Claude analyze the API or MCP or any tool, get ready-to-ship plugin configs. Zero manual work.
+> Lyra Tool Discovery (`lyra-discover`) is a CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP servers, asks an OpenAI or Anthropic model to classify each one, and generates plugin.delivery plugin configurations. It is not an MCP server itself.
 
-## Overview
+## What it does
 
-lyra-tool-discovery is an open-source project by nirholas. AI powered automation toolkit which acts as an agent that discovers MCP servers for you. Point it at GitHub/npm/configure your own discovery, let GPT or Claude analyze the API or MCP or any tool, get ready-to-ship plugin configs. Zero manual work.
+1. `discover` searches GitHub repositories and npm packages with fixed crypto and MCP queries (Smithery, OpenAPI Directory and RapidAPI are listed as planned and are not implemented).
+2. It keeps results whose name, description or README match a keyword list (crypto, defi, blockchain, web3, ethereum, solana, bitcoin, wallet, token, nft, dex and others) and that have MCP support. GitHub results must have been pushed to within `--max-age` months (default 12).
+3. For each remaining tool, an AI model picks one of 8 plugin.delivery templates (basic, default, markdown, openapi, settings, standalone, mcp-http, mcp-stdio) and returns a plugin config.
+4. The CLI prints the configs, or with `--json` one JSON document on stdout while progress goes to stderr.
 
-## Repository
+## Install
 
-- URL: https://github.com/nirholas/lyra-tool-discovery
-- Language: TypeScript
-- License: MIT
+```bash
+npm install -g @nirholas/lyra-tool-discovery
+# or run without installing
+npx @nirholas/lyra-tool-discovery discover --dry-run --limit 10
+```
+
+Requires Node.js 22.20+ or 24.5+.
+
+## Commands
+
+- `lyra-discover discover [-s github,npm] [-l 5] [-a 12] [-d] [-j] [-p openai|anthropic] [-m model]`: search and classify. `--dry-run` lists tools without calling an AI model.
+- `lyra-discover analyze-repo <owner> <repo> [-j] [-p] [-m]`: classify one GitHub repository.
+- `lyra-discover analyze-npm <package> [-j] [-p] [-m]`: classify one npm package.
+- `lyra-discover providers`: show which AI providers have keys set.
+- `lyra-discover templates`: list the 8 plugin templates.
+
+## Configuration
+
+Environment variables only (no config file, no `.env` loading): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `AI_PROVIDER`, `AI_MODEL`, `GITHUB_TOKEN`. If both AI keys are set, OpenAI is used unless `AI_PROVIDER=anthropic` or `--provider anthropic`. Default models are `gpt-4o` and `claude-sonnet-4-20250514`. `GITHUB_TOKEN` is optional and raises GitHub's rate limit.
+
+## Library
+
+```typescript
+import { ToolDiscovery } from '@nirholas/lyra-tool-discovery';
+
+const discovery = new ToolDiscovery({ provider: 'anthropic' });
+const results = await discovery.discover({ sources: ['github', 'npm'], limit: 10 });
+const one = await discovery.analyzeNpmPackage('@modelcontextprotocol/server-github');
+```
+
+Exports also include `GitHubSource`, `NpmSource`, `AIAnalyzer`, the types in `src/types.ts` and the zod schemas.
+
+## Facts
+
+- Package: `@nirholas/lyra-tool-discovery` on npm. Binary: `lyra-discover`.
+- Repository: https://github.com/nirholas/lyra-tool-discovery
+- Documentation site: https://lyra-tool-discovery.modelcontextprotocol.name/
+- License: all rights reserved (see the LICENSE file). The software is proprietary and may not be used, copied, modified or distributed without the owner's written permission.
 - Author: nirholas
-
-## Contributing
-
-Contributions are welcome. See CONTRIBUTING.md for guidelines.

@@ -1,9 +1,23 @@
-# lyra-tool-discovery
+# Lyra Tool Discovery
 
-> AI powered automation toolkit which acts as an agent that discovers MCP servers for you. Point it at GitHub/npm/configure your own discovery, let GPT or Claude analyze the API or MCP or any tool, get ready-to-ship plugin configs. Zero manual work.
+> Lyra Tool Discovery (`lyra-discover`) is a CLI and TypeScript library that searches GitHub and npm for crypto, DeFi and web3 MCP servers, asks an OpenAI or Anthropic model to classify each one, and generates plugin.delivery plugin configurations. It is not an MCP server itself.
 
-## Links
+Install with `npm install -g @nirholas/lyra-tool-discovery` or run `npx @nirholas/lyra-tool-discovery discover --dry-run`. Requires Node.js 22.20+ or 24.5+. The `LICENSE` is all rights reserved.
 
-- Repository: https://github.com/nirholas/lyra-tool-discovery
-- Author: https://github.com/nirholas
-- Full documentation: https://raw.githubusercontent.com/nirholas/lyra-tool-discovery/main/llms-full.txt
+## Docs
+
+- [README](https://github.com/nirholas/lyra-tool-discovery/blob/main/README.md): install, CLI reference, library API, FAQ
+- [Getting started](https://github.com/nirholas/lyra-tool-discovery/blob/main/docs/getting-started.md): first run
+- [Examples](https://github.com/nirholas/lyra-tool-discovery/blob/main/docs/examples.md): copy-paste snippets
+- [Documentation site](https://lyra-tool-discovery.modelcontextprotocol.name/)
+
+## Project
+
+- [Repository](https://github.com/nirholas/lyra-tool-discovery)
+- [npm package](https://www.npmjs.com/package/@nirholas/lyra-tool-discovery)
+- [Changelog](https://github.com/nirholas/lyra-tool-discovery/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/nirholas/lyra-tool-discovery/blob/main/SECURITY.md)
+
+## Optional
+
+- [Full text for LLMs](https://github.com/nirholas/lyra-tool-discovery/blob/main/llms-full.txt)
