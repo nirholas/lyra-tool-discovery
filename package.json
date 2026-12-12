@@ -91,7 +91,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": ">=0.50.0",
-    "commander": "^13.1.0",
+    "commander": "^15.1.0",
     "debug": "^4.4.3",
     "openai": ">=4.0.0",
     "zod": "^4.6.7"
