@@ -26,7 +26,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && tsc -p tsconfig.build.json",
     "dev": "tsx src/cli.ts",
     "discover": "tsx src/cli.ts discover",
     "discover:dry": "tsx src/cli.ts discover --dry-run",
@@ -85,6 +85,7 @@
   "engines": {
     "node": "^22.20.0 || >=24.5.0"
   },
+  "packageManager": "pnpm@10.34.10",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
