@@ -230,7 +230,7 @@ jobs:
             2>&1 | tee "data/discovery-${TIMESTAMP}.log"
 
       - name: 📝 Create Pull Request
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "🤖 Auto-discovery: Found ${{ needs.discover.outputs.tools_count }} MCP tools"
