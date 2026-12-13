@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Moon, Sun, Github, ExternalLink } from 'lucide-react';
+import { Menu, X, Moon, Sun, ExternalLink } from 'lucide-react';
+import { GithubIcon } from '@/components/ui/BrandIcons';
 import { cn } from '@/lib/utils';
 import { NAV_LINKS, SOCIAL_LINKS } from '@/lib/constants';
 import { Button } from '@/components/ui/Button';
@@ -112,7 +113,7 @@ function Header() {
             </motion.button>
 
             <Link href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm" leftIcon={<Github size={16} />}>
+              <Button variant="outline" size="sm" leftIcon={<GithubIcon size={16} />}>
                 Star on GitHub
               </Button>
             </Link>
@@ -170,7 +171,7 @@ function Header() {
                     )}
                   </button>
                   <Link href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="sm" leftIcon={<Github size={16} />}>
+                    <Button variant="outline" size="sm" leftIcon={<GithubIcon size={16} />}>
                       GitHub
                     </Button>
                   </Link>

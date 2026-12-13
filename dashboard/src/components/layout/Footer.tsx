@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Github, Twitter, MessageCircle, Heart, ExternalLink } from 'lucide-react';
+import { MessageCircle, Heart, ExternalLink } from 'lucide-react';
+import { GithubIcon, XIcon } from '@/components/ui/BrandIcons';
 import { cn } from '@/lib/utils';
 import { SOCIAL_LINKS } from '@/lib/constants';
 
@@ -57,7 +58,7 @@ function Footer() {
                 className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
                 aria-label="GitHub"
               >
-                <Github size={18} />
+                <GithubIcon size={18} />
               </motion.a>
               <motion.a
                 whileHover={{ scale: 1.1, y: -2 }}
@@ -67,7 +68,7 @@ function Footer() {
                 className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
                 aria-label="Twitter"
               >
-                <Twitter size={18} />
+                <XIcon size={18} />
               </motion.a>
               <motion.a
                 whileHover={{ scale: 1.1, y: -2 }}

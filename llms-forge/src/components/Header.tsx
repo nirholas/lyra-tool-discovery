@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Zap, Github, FolderOpen, Menu, X, Layers, FileEdit } from 'lucide-react'
+import { Zap, FolderOpen, Menu, X, Layers, FileEdit } from 'lucide-react'
+import { GithubIcon } from './BrandIcons'
 import Link from 'next/link'
 
 const NAV_ITEMS = [
@@ -99,7 +100,7 @@ export default function Header() {
               className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-400 hover:text-white bg-transparent border border-neutral-700 rounded-lg hover:border-neutral-600 hover:bg-white/5 transition-colors focus:outline-none focus:ring-2 focus:ring-white/20"
               aria-label="View on GitHub"
             >
-              <Github className="w-4 h-4" />
+              <GithubIcon className="w-4 h-4" />
               <span>GitHub</span>
             </a>
             <a
@@ -183,7 +184,7 @@ export default function Header() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center gap-3 px-4 py-3 text-base text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white/20"
                     >
-                      <Github className="w-5 h-5" />
+                      <GithubIcon className="w-5 h-5" />
                       <span>GitHub</span>
                     </a>
                   </li>

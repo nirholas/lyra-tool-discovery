@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Github, Package, Loader2, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
+import { Search, Package, Loader2, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
+import { GithubIcon } from '@/components/ui/BrandIcons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -127,7 +128,7 @@ export default function DiscoverPage() {
                       : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
                   )}
                 >
-                  <Github size={16} />
+                  <GithubIcon size={16} />
                   GitHub
                 </button>
                 <button

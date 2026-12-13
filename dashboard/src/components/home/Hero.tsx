@@ -2,7 +2,8 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { ArrowRight, Github, Sparkles, Terminal } from 'lucide-react';
+import { ArrowRight, Sparkles, Terminal } from 'lucide-react';
+import { GithubIcon } from '@/components/ui/BrandIcons';
 import { Button } from '@/components/ui/Button';
 import { CodeBlock } from '@/components/ui/CodeBlock';
 import { SOCIAL_LINKS } from '@/lib/constants';
@@ -103,7 +104,7 @@ function Hero() {
               </Button>
             </Link>
             <Link href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="lg" leftIcon={<Github size={18} />}>
+              <Button variant="outline" size="lg" leftIcon={<GithubIcon size={18} />}>
                 View on GitHub
               </Button>
             </Link>

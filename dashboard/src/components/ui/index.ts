@@ -9,3 +9,6 @@ export type { BadgeProps } from './Badge';
 
 export { CodeBlock } from './CodeBlock';
 export type { CodeBlockProps } from './CodeBlock';
+
+export { GithubIcon, XIcon } from './BrandIcons';
+export type { BrandIconProps } from './BrandIcons';
