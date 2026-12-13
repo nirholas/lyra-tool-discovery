@@ -35,8 +35,8 @@ This project and everyone participating in it is governed by our commitment to p
 
 ### Prerequisites
 
-- Node.js 18+ (we recommend using [nvm](https://github.com/nvm-sh/nvm))
-- pnpm 8+ (`npm install -g pnpm`)
+- Node.js 22.20+ or 24.5+ (we recommend using [nvm](https://github.com/nvm-sh/nvm))
+- pnpm 10 (`corepack enable` installs the version pinned in `package.json`)
 - Git
 - An API key from OpenAI or Anthropic (for testing AI features)
 
@@ -147,9 +147,9 @@ Use descriptive branch names:
    pnpm test
    ```
 
-4. **Run linting** (if configured):
+4. **Type check** (also type-checks `examples/` against the built package):
    ```bash
-   pnpm lint
+   pnpm typecheck
    ```
 
 5. **Push to your fork**:

@@ -6,7 +6,7 @@ Deploy llm.energy on your own infrastructure.
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 20.9+ (required by Next.js 16)
 - pnpm (recommended)
 
 ---
