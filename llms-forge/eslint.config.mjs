@@ -1,7 +1,10 @@
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { FlatCompat } from '@eslint/eslintrc';
+import nextCoreWebVitals from 'eslint-config-next/core-web-vitals'
 
-const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
+const eslintConfig = [
+  ...nextCoreWebVitals,
+  {
+    ignores: ['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'mcp-server/**', 'docs-site/**', 'public/docs/**'],
+  },
+]
 
-export default [...compat.extends('next/core-web-vitals')];
+export default eslintConfig
