@@ -99,7 +99,7 @@ jobs:
           echo "status=completed" >> $GITHUB_OUTPUT
 
       - name: Upload Discovery Log
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: discovery-log-${{ github.run_id }}
           path: discovery.log
@@ -148,7 +148,7 @@ jobs:
             automated-pr
 
       - name: Upload Discovery Results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: discovery-results-${{ github.run_id }}
           path: |
