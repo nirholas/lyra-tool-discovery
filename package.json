@@ -98,11 +98,11 @@
   },
   "devDependencies": {
     "@types/debug": "^4.1.13",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^4.1.12",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
