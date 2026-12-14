@@ -5,6 +5,28 @@ All notable changes to llm.energy will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- **SSRF protection.** Every URL a visitor supplies is fetched through `src/lib/safe-fetch.ts`. Loopback, private, link-local (including cloud metadata at `169.254.169.254`) and other reserved addresses are refused, both as literal IPs and as resolved addresses. The check runs inside the socket's DNS lookup, so DNS rebinding cannot bypass it. Redirects are followed by hand (at most 5) and each hop is checked; only http(s) on ports 80/443/8080/8443 is allowed. Requests time out after 15 s and bodies are capped at 10 MB (`LLMS_FORGE_MAX_FETCH_MB`). Self-hosters can set `LLMS_FORGE_ALLOW_PRIVATE_NETWORK=true` for intranet docs.
+- **Admin endpoints have no default key.** `DELETE`/`POST /api/cache` accepted the hard-coded key `llms-forge-admin` when `ADMIN_KEY` was unset. They are now disabled unless `ADMIN_KEY` (16+ characters) is set, and keys are compared in constant time. `GET /api/sites/suggest`, which listed visitor submissions publicly, now requires the admin key too.
+- Rate limiting now also covers `/api/split`, `/api/discover`, `/api/download`, `POST /api/sites/suggest` and `POST /api/analytics`.
+- Download filenames are sanitized (no header injection, RFC 5987 `filename*` for non-ASCII names) and `format` is validated, so bad input returns 400 instead of 500.
+- Content Security Policy, HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and COOP headers; `X-Powered-By` removed.
+
+### Added
+- `GET /api/health` for uptime checks.
+- `robots.txt`, `sitemap.xml`, an app icon, a generated Open Graph image, and per-page titles, descriptions, canonical URLs and social cards (`NEXT_PUBLIC_SITE_URL` sets the origin).
+- 404 and error pages.
+- `.env.example` listing every environment variable.
+
+### Fixed
+- The bundled docs at `/docs` returned 404: Next.js does not serve `index.html` for directory URLs. The MkDocs site is now built with `use_directory_urls: false`, `/docs` redirects to `/docs/index.html`, and old directory-style links redirect to the matching `.html` page.
+- Inter and JetBrains Mono are self-hosted with `next/font` instead of loaded from Google Fonts at runtime.
+
+### Changed
+- Requires Node.js 22.19 or newer (Node 20 is end-of-life; `undici` 8 needs 22.19).
+
 ## [1.1.0] - 2026-01-16
 
 ### Added

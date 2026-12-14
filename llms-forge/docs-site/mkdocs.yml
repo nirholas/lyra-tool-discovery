@@ -1,5 +1,6 @@
 site_name: llm.energy
-site_url: https://llm.energy
+site_url: https://llm.energy/docs/
+use_directory_urls: false
 site_description: Extract documentation for AI agents from any site with llms.txt support
 site_author: nich
 
