@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getRateLimiter, getClientIp, createRateLimitResponse } from '@/lib/rate-limiter'
 import { getValidationCache, normalizeUrlKey } from '@/lib/cache'
+import { safeFetch, parseTargetUrl } from '@/lib/safe-fetch'
 
 interface ValidationResult {
   exists: boolean
@@ -32,21 +33,13 @@ export async function GET(request: NextRequest) {
     return createRateLimitResponse(rateLimitResult, rateLimiter)
   }
 
-  // Normalize and validate URL
-  let targetUrl = url.trim()
-  if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-    targetUrl = `https://${targetUrl}`
+  // Normalize and validate URL (rejects internal and reserved hosts)
+  const parsed = parseTargetUrl(url)
+  if (!parsed.url) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 })
   }
-
-  let urlObj: URL
-  try {
-    urlObj = new URL(targetUrl)
-  } catch {
-    return NextResponse.json(
-      { error: 'Invalid URL format' },
-      { status: 400 }
-    )
-  }
+  const targetUrl = parsed.input
+  const urlObj = parsed.url
 
   const baseUrl = `${urlObj.protocol}//${urlObj.host}`
   const cacheKey = normalizeUrlKey(baseUrl)
@@ -81,11 +74,8 @@ export async function GET(request: NextRequest) {
   for (const { url: checkUrl, type } of urlsToCheck) {
     try {
       // Use HEAD request to check existence without downloading content
-      const response = await fetch(checkUrl, {
+      const response = await safeFetch(checkUrl, {
         method: 'HEAD',
-        headers: {
-          'User-Agent': 'llms-forge/1.0 (Documentation Validator)',
-        },
       })
 
       if (response.ok) {
@@ -143,18 +133,11 @@ export async function HEAD(request: NextRequest) {
     })
   }
 
-  // Normalize URL
-  let targetUrl = url.trim()
-  if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-    targetUrl = `https://${targetUrl}`
-  }
-
-  let urlObj: URL
-  try {
-    urlObj = new URL(targetUrl)
-  } catch {
+  const parsed = parseTargetUrl(url)
+  if (!parsed.url) {
     return new NextResponse(null, { status: 400 })
   }
+  const urlObj = parsed.url
 
   const baseUrl = `${urlObj.protocol}//${urlObj.host}`
   const cacheKey = normalizeUrlKey(baseUrl)
@@ -185,11 +168,8 @@ export async function HEAD(request: NextRequest) {
 
   for (const { url: checkUrl, type } of urlsToCheck) {
     try {
-      const response = await fetch(checkUrl, {
+      const response = await safeFetch(checkUrl, {
         method: 'HEAD',
-        headers: {
-          'User-Agent': 'llms-forge/1.0 (Documentation Validator)',
-        },
       })
 
       if (response.ok) {

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { safeFetch, parseTargetUrl } from '@/lib/safe-fetch'
+import { checkRateLimit, requireAdmin } from '@/lib/api-guard'
 
 /**
  * Site suggestion interface
@@ -24,7 +26,7 @@ async function checkLlmsTxt(baseUrl: string): Promise<boolean> {
     const url = new URL(baseUrl)
     const llmsTxtUrl = `${url.origin}/llms.txt`
 
-    const response = await fetch(llmsTxtUrl, {
+    const response = await safeFetch(llmsTxtUrl, {
       method: 'HEAD',
       signal: AbortSignal.timeout(5000),
     })
@@ -40,6 +42,9 @@ async function checkLlmsTxt(baseUrl: string): Promise<boolean> {
  * Submit a new site suggestion
  */
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request)
+  if (limited) return limited
+
   try {
     const body = await request.json()
 
@@ -59,22 +64,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate URL format
-    let normalizedUrl: string
-    try {
-      const parsed = new URL(body.url)
-      if (!['http:', 'https:'].includes(parsed.protocol)) {
-        return NextResponse.json(
-          { error: 'URL must use HTTP or HTTPS protocol' },
-          { status: 400 }
-        )
-      }
-      normalizedUrl = parsed.origin
-    } catch {
+    if (!/^https?:\/\//i.test(body.url.trim())) {
       return NextResponse.json(
-        { error: 'Invalid URL format' },
+        { error: 'URL must use HTTP or HTTPS protocol' },
         { status: 400 }
       )
     }
+    const parsed = parseTargetUrl(body.url)
+    if (!parsed.url) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
+    }
+    const normalizedUrl = parsed.url.origin
 
     // Check for duplicate suggestions
     const existingSuggestion = suggestions.find(
@@ -125,9 +125,12 @@ export async function POST(request: NextRequest) {
 
 /**
  * GET /api/sites/suggest
- * Get list of suggestions (for admin use)
+ * Get list of suggestions (admin only: x-admin-key header)
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+
   try {
     // Return suggestions sorted by most recent
     const sortedSuggestions = [...suggestions]

@@ -1,3 +1,4 @@
+import { safeFetch } from '@/lib/safe-fetch'
 /**
  * HTML to Markdown Converter - Scrapes web pages and converts to clean markdown
  */
@@ -346,9 +347,8 @@ function htmlToMarkdown(html: string, baseUrl: string): string {
  * Scrape a page and convert to markdown
  */
 export async function scrapePageToMarkdown(url: string): Promise<MarkdownDocument> {
-  const response = await fetch(url, {
+  const response = await safeFetch(url, {
     headers: {
-      'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     },
   });

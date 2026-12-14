@@ -1,3 +1,4 @@
+import { safeFetch } from '@/lib/safe-fetch'
 /**
  * Smart URL Discovery - Scans common documentation URL patterns to find llms.txt files
  * Handles cases like:
@@ -133,12 +134,8 @@ async function checkForLlmsTxt(
     const testUrl = `${normalizedBase}/${file}`
     
     try {
-      const response = await fetch(testUrl, {
+      const response = await safeFetch(testUrl, {
         method: 'HEAD',
-        headers: {
-          'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-        },
-        redirect: 'follow',
         signal,
       })
       
@@ -147,12 +144,8 @@ async function checkForLlmsTxt(
         const contentType = response.headers.get('content-type') || ''
         if (contentType.includes('text/') || contentType.includes('application/octet-stream') || !contentType) {
           // Double-check with GET for small sample
-          const getResponse = await fetch(testUrl, {
+          const getResponse = await safeFetch(testUrl, {
             method: 'GET',
-            headers: {
-              'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-            },
-            redirect: 'follow',
             signal,
           })
           

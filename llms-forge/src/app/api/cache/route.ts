@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAllCacheStats, clearAllCaches, getExtractionCache, getValidationCache } from '@/lib/cache'
 import { getRateLimiter } from '@/lib/rate-limiter'
+import { requireAdmin } from '@/lib/api-guard'
 
 /**
  * GET endpoint - Return cache statistics
@@ -21,16 +22,8 @@ export async function GET() {
  * Protected: Requires x-admin-key header
  */
 export async function DELETE(request: NextRequest) {
-  // Simple protection - require admin key header
-  const adminKey = request.headers.get('x-admin-key')
-  const expectedKey = process.env.ADMIN_KEY || 'llms-forge-admin'
-
-  if (adminKey !== expectedKey) {
-    return NextResponse.json(
-      { error: 'Unauthorized' },
-      { status: 401 }
-    )
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
 
   // Get stats before clearing
   const beforeStats = getAllCacheStats()
@@ -60,15 +53,8 @@ export async function DELETE(request: NextRequest) {
  * Protected: Requires x-admin-key header
  */
 export async function POST(request: NextRequest) {
-  const adminKey = request.headers.get('x-admin-key')
-  const expectedKey = process.env.ADMIN_KEY || 'llms-forge-admin'
-
-  if (adminKey !== expectedKey) {
-    return NextResponse.json(
-      { error: 'Unauthorized' },
-      { status: 401 }
-    )
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
 
   // Prune expired entries
   const extractionCache = getExtractionCache()

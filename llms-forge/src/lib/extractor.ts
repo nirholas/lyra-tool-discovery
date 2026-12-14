@@ -6,6 +6,7 @@ import { analyzeUrl, type UrlAnalysis, type ExtractionStrategy } from './url-ana
 import { parseSitemap, sortDocumentationUrls } from './sitemap-parser';
 import { scrapePageToMarkdown, scrapePages, countWords, type MarkdownDocument } from './html-to-markdown';
 import { extractSiteName, estimateTokens, slugify } from './parser';
+import { safeFetch } from '@/lib/safe-fetch';
 
 /**
  * Progress callback types
@@ -55,11 +56,7 @@ export interface ExtractionResult {
  * Extract content from llms.txt file
  */
 async function extractFromLlmsTxt(url: string): Promise<MarkdownDocument[]> {
-  const response = await fetch(url, {
-    headers: {
-      'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-    },
-  });
+  const response = await safeFetch(url);
   
   if (!response.ok) {
     throw new Error(`Failed to fetch llms.txt: ${response.status}`);

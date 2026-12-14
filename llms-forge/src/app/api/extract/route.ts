@@ -3,6 +3,8 @@ import { ExtractionResult, Document, ExportFormat } from '@/types'
 import { getExtractionCache, normalizeUrlKey } from '@/lib/cache'
 import { getRateLimiter, getClientIp, createRateLimitResponse } from '@/lib/rate-limiter'
 import { exportToFormat, getMimeTypeForFormat, getFilenameForFormat } from '@/lib/exporters'
+import { safeFetch, parseTargetUrl } from '@/lib/safe-fetch'
+import { attachmentDisposition } from '@/lib/api-guard'
 
 /**
  * Simple helper to estimate tokens (roughly 4 chars per token)
@@ -69,21 +71,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Simple extraction - just fetch llms-full.txt or llms.txt
-    let targetUrl = url.trim()
-    if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-      targetUrl = `https://${targetUrl}`
+    // Normalize and validate URL (rejects internal and reserved hosts)
+    const parsed = parseTargetUrl(url)
+    if (!parsed.url) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
-
-    let urlObj: URL
-    try {
-      urlObj = new URL(targetUrl)
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid URL format' },
-        { status: 400 }
-      )
-    }
+    const targetUrl = parsed.input
+    const urlObj = parsed.url
     
     const baseUrl = `${urlObj.protocol}//${urlObj.host}`
     const cacheKey = normalizeUrlKey(baseUrl)
@@ -120,11 +114,7 @@ export async function POST(request: NextRequest) {
     
     for (const tryUrl of urlsToTry) {
       try {
-        const response = await fetch(tryUrl, {
-          headers: {
-            'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-          },
-        })
+        const response = await safeFetch(tryUrl)
         
         if (response.ok) {
           content = await response.text()
@@ -240,7 +230,7 @@ export async function POST(request: NextRequest) {
         status: 200,
         headers: {
           'Content-Type': `${mimeType}; charset=utf-8`,
-          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Disposition': attachmentDisposition(filename),
           ...addResponseHeaders({}, rateLimitResult, 'MISS', cache.getTtlRemaining(cacheKey)),
         },
       })

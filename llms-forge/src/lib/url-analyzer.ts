@@ -1,3 +1,4 @@
+import { safeFetch } from '@/lib/safe-fetch'
 /**
  * URL Analyzer - Determines the best extraction strategy for any URL
  */
@@ -25,23 +26,15 @@ export interface UrlAnalysis {
  */
 async function urlExists(url: string): Promise<boolean> {
   try {
-    const response = await fetch(url, {
+    const response = await safeFetch(url, {
       method: 'HEAD',
-      headers: {
-        'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-      },
-      redirect: 'follow',
     });
     return response.ok;
   } catch {
     // Try GET as fallback since some servers don't support HEAD
     try {
-      const response = await fetch(url, {
+      const response = await safeFetch(url, {
         method: 'GET',
-        headers: {
-          'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-        },
-        redirect: 'follow',
       });
       return response.ok;
     } catch {
@@ -55,11 +48,7 @@ async function urlExists(url: string): Promise<boolean> {
  */
 async function parseSitemapUrls(sitemapUrl: string): Promise<string[]> {
   try {
-    const response = await fetch(sitemapUrl, {
-      headers: {
-        'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-      },
-    });
+    const response = await safeFetch(sitemapUrl);
     
     if (!response.ok) return [];
     

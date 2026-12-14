@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getExtensionForFormat, getMimeTypeForFormat } from '@/lib/exporters'
 import type { ExportFormat } from '@/types'
+import { safeFetch, parseTargetUrl } from '@/lib/safe-fetch'
+import { attachmentDisposition, checkRateLimit, parseExportFormat } from '@/lib/api-guard'
 
 /**
  * Helper to format content based on export format
@@ -63,7 +65,7 @@ function formatContent(
 export async function GET(request: NextRequest) {
   const url = request.nextUrl.searchParams.get('url')
   const filename = request.nextUrl.searchParams.get('filename')
-  const format = (request.nextUrl.searchParams.get('format') || 'markdown') as ExportFormat
+  const format = parseExportFormat(request.nextUrl.searchParams.get('format') || 'markdown')
   
   if (!url) {
     return NextResponse.json(
@@ -71,23 +73,21 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     )
   }
+  if (!format) {
+    return NextResponse.json({ error: 'format must be one of: markdown, json, yaml' }, { status: 400 })
+  }
+
+  const limited = checkRateLimit(request)
+  if (limited) return limited
 
   try {
-    // Normalize URL
-    let targetUrl = url.trim()
-    if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-      targetUrl = `https://${targetUrl}`
+    // Normalize and validate URL (rejects internal and reserved hosts)
+    const parsed = parseTargetUrl(url)
+    if (!parsed.url) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
-
-    let urlObj: URL
-    try {
-      urlObj = new URL(targetUrl)
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid URL format' },
-        { status: 400 }
-      )
-    }
+    const targetUrl = parsed.input
+    const urlObj = parsed.url
     
     const baseUrl = `${urlObj.protocol}//${urlObj.host}`
     
@@ -102,11 +102,7 @@ export async function GET(request: NextRequest) {
     
     for (const tryUrl of urlsToTry) {
       try {
-        const response = await fetch(tryUrl, {
-          headers: {
-            'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-          },
-        })
+        const response = await safeFetch(tryUrl)
         
         if (response.ok) {
           content = await response.text()
@@ -139,7 +135,7 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': `${mimeType}; charset=utf-8`,
-        'Content-Disposition': `attachment; filename="${finalFilename}"`,
+        'Content-Disposition': attachmentDisposition(String(finalFilename), `docs${ext}`),
         'X-Source-URL': sourceUrl,
         'X-Export-Format': format,
       },
@@ -159,14 +155,17 @@ export async function GET(request: NextRequest) {
  * Body: { url: string, filename?: string, includeHeader?: boolean, format?: ExportFormat }
  */
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request)
+  if (limited) return limited
+
   try {
     const body = await request.json()
-    const { url, filename, includeHeader = true, format = 'markdown' } = body as {
+    const { url, filename, includeHeader = true } = body as {
       url: string
       filename?: string
       includeHeader?: boolean
-      format?: ExportFormat
     }
+    const format = parseExportFormat(body?.format ?? 'markdown')
     
     if (!url) {
       return NextResponse.json(
@@ -174,22 +173,17 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-
-    // Normalize URL
-    let targetUrl = url.trim()
-    if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-      targetUrl = `https://${targetUrl}`
+    if (!format) {
+      return NextResponse.json({ error: 'format must be one of: markdown, json, yaml' }, { status: 400 })
     }
 
-    let urlObj: URL
-    try {
-      urlObj = new URL(targetUrl)
-    } catch {
-      return NextResponse.json(
-        { error: 'Invalid URL format' },
-        { status: 400 }
-      )
+    // Normalize and validate URL (rejects internal and reserved hosts)
+    const parsed = parseTargetUrl(url)
+    if (!parsed.url) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 })
     }
+    const targetUrl = parsed.input
+    const urlObj = parsed.url
     
     const baseUrl = `${urlObj.protocol}//${urlObj.host}`
     
@@ -204,11 +198,7 @@ export async function POST(request: NextRequest) {
     
     for (const tryUrl of urlsToTry) {
       try {
-        const response = await fetch(tryUrl, {
-          headers: {
-            'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-          },
-        })
+        const response = await safeFetch(tryUrl)
         
         if (response.ok) {
           content = await response.text()
@@ -241,7 +231,7 @@ export async function POST(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': `${mimeType}; charset=utf-8`,
-        'Content-Disposition': `attachment; filename="${finalFilename}"`,
+        'Content-Disposition': attachmentDisposition(String(finalFilename), `docs${ext}`),
         'X-Source-URL': sourceUrl,
         'X-Export-Format': format,
       },

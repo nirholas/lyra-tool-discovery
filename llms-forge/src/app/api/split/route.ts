@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { discoverLlmsTxt } from '@/lib/url-discovery'
+import { safeFetch, parseTargetUrl } from '@/lib/safe-fetch'
+import { checkRateLimit } from '@/lib/api-guard'
 
 interface SplitDocument {
   filename: string
@@ -72,14 +74,17 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  try {
-    // Normalize URL
-    let targetUrl = url.trim()
-    if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-      targetUrl = `https://${targetUrl}`
-    }
+  const limited = checkRateLimit(request)
+  if (limited) return limited
 
-    const urlObj = new URL(targetUrl)
+  const parsed = parseTargetUrl(url)
+  if (!parsed.url) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 })
+  }
+
+  try {
+    const targetUrl = parsed.input
+    const urlObj = parsed.url
     const baseUrl = `${urlObj.protocol}//${urlObj.host}${urlObj.pathname.replace(/\/$/, '')}`
     
     // Fetch llms-full.txt or llms.txt
@@ -90,9 +95,7 @@ export async function GET(request: NextRequest) {
     // First try the exact URL provided
     for (const tryUrl of [`${baseUrl}/llms-full.txt`, `${baseUrl}/llms.txt`]) {
       try {
-        const response = await fetch(tryUrl, {
-          headers: { 'User-Agent': 'llms-forge/1.0' },
-        })
+        const response = await safeFetch(tryUrl)
         if (response.ok) {
           const text = await response.text()
           // Verify it's not an HTML error page
@@ -111,9 +114,7 @@ export async function GET(request: NextRequest) {
       
       if (discovery.found && discovery.llmsTxtUrl) {
         try {
-          const response = await fetch(discovery.llmsTxtUrl, {
-            headers: { 'User-Agent': 'llms-forge/1.0' },
-          })
+          const response = await safeFetch(discovery.llmsTxtUrl)
           if (response.ok) {
             content = await response.text()
             sourceUrl = discovery.llmsTxtUrl
@@ -193,9 +194,7 @@ export async function POST(request: NextRequest) {
     // First try the exact URL provided
     for (const tryUrl of [`${baseUrl}/llms-full.txt`, `${baseUrl}/llms.txt`]) {
       try {
-        const response = await fetch(tryUrl, {
-          headers: { 'User-Agent': 'llms-forge/1.0' },
-        })
+        const response = await safeFetch(tryUrl)
         if (response.ok) {
           const text = await response.text()
           if (text && !text.trim().toLowerCase().startsWith('<!doctype') && !text.trim().toLowerCase().startsWith('<html')) {
@@ -213,9 +212,7 @@ export async function POST(request: NextRequest) {
       
       if (discovery.found && discovery.llmsTxtUrl) {
         try {
-          const response = await fetch(discovery.llmsTxtUrl, {
-            headers: { 'User-Agent': 'llms-forge/1.0' },
-          })
+          const response = await safeFetch(discovery.llmsTxtUrl)
           if (response.ok) {
             content = await response.text()
             sourceUrl = discovery.llmsTxtUrl

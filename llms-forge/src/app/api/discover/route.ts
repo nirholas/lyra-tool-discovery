@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { discoverLlmsTxt, quickCheckLlmsTxt } from '@/lib/url-discovery'
+import { parseTargetUrl } from '@/lib/safe-fetch'
+import { checkRateLimit } from '@/lib/api-guard'
 
 /**
  * GET /api/discover
@@ -14,7 +16,8 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const url = searchParams.get('url')
   const quick = searchParams.get('quick') === 'true'
-  const timeout = parseInt(searchParams.get('timeout') || '20000', 10)
+  const requestedTimeout = parseInt(searchParams.get('timeout') || '20000', 10)
+  const timeout = Number.isFinite(requestedTimeout) ? Math.min(Math.max(requestedTimeout, 1000), 30000) : 20000
 
   if (!url) {
     return NextResponse.json(
@@ -23,10 +26,18 @@ export async function GET(request: NextRequest) {
     )
   }
 
+  const limited = checkRateLimit(request)
+  if (limited) return limited
+
+  const parsed = parseTargetUrl(url)
+  if (!parsed.url) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 })
+  }
+
   try {
     const result = quick 
-      ? await quickCheckLlmsTxt(url)
-      : await discoverLlmsTxt(url, { timeoutMs: Math.min(timeout, 30000) })
+      ? await quickCheckLlmsTxt(parsed.input)
+      : await discoverLlmsTxt(parsed.input, { timeoutMs: timeout })
 
     if (result.found) {
       return NextResponse.json({

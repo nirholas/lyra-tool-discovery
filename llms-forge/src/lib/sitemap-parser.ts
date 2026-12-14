@@ -1,3 +1,4 @@
+import { safeFetch } from '@/lib/safe-fetch'
 /**
  * Sitemap Parser - Parses sitemap.xml files to extract documentation URLs
  */
@@ -144,9 +145,8 @@ export async function parseSitemap(
     visited.add(url);
     
     try {
-      const response = await fetch(url, {
+      const response = await safeFetch(url, {
         headers: {
-          'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
           'Accept': 'application/xml, text/xml, */*',
         },
       });

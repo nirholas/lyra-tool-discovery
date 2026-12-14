@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { ExtractionResult, Document, BatchRequest, BatchResponse, BatchResult, ExportFormat } from '@/types'
 import { getRateLimiter, getClientIp, createRateLimitResponse } from '@/lib/rate-limiter'
+import { safeFetch, parseTargetUrl } from '@/lib/safe-fetch'
 
 /**
  * Maximum concurrent extractions
@@ -63,10 +64,7 @@ async function extractFromUrl(url: string): Promise<ExtractionResult> {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), EXTRACTION_TIMEOUT)
       
-      const response = await fetch(tryUrl, {
-        headers: {
-          'User-Agent': 'llms-forge/1.0 (Documentation Extractor)',
-        },
+      const response = await safeFetch(tryUrl, {
         signal: controller.signal,
       })
       
@@ -249,21 +247,19 @@ export async function POST(request: NextRequest) {
     // Validate URLs
     const validUrls: string[] = []
     const invalidUrls: string[] = []
+    const invalidReasons = new Map<string, string>()
     
     for (const url of urls) {
       if (typeof url !== 'string' || !url.trim()) {
         continue
       }
       
-      try {
-        let normalizedUrl = url.trim()
-        if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
-          normalizedUrl = `https://${normalizedUrl}`
-        }
-        new URL(normalizedUrl)
+      const parsed = parseTargetUrl(url)
+      if (parsed.url) {
         validUrls.push(url.trim())
-      } catch {
+      } else {
         invalidUrls.push(url)
+        invalidReasons.set(url, parsed.error)
       }
     }
     
@@ -282,7 +278,7 @@ export async function POST(request: NextRequest) {
       results.push({
         url: invalidUrl,
         success: false,
-        error: 'Invalid URL format',
+        error: invalidReasons.get(invalidUrl) ?? 'Invalid URL format',
       })
     }
     

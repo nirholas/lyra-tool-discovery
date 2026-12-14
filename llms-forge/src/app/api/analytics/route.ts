@@ -5,12 +5,16 @@ import {
   getRecentEvents,
   ExtractionEvent,
 } from '@/lib/analytics'
+import { checkRateLimit } from '@/lib/api-guard'
 
 /**
  * POST /api/analytics
  * Record an extraction event
  */
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request)
+  if (limited) return limited
+
   try {
     const body = await request.json()
 

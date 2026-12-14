@@ -5,41 +5,44 @@
 
 import '@testing-library/jest-dom'
 
-// Mock window.matchMedia for components that use it
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-})
+// Browser API mocks; skipped in files that run with @vitest-environment node.
+if (typeof window !== 'undefined') {
+  // Mock window.matchMedia for components that use it
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
 
-// Mock IntersectionObserver for components that use it
-class MockIntersectionObserver {
-  observe = () => {}
-  unobserve = () => {}
-  disconnect = () => {}
+  // Mock IntersectionObserver for components that use it
+  class MockIntersectionObserver {
+    observe = () => {}
+    unobserve = () => {}
+    disconnect = () => {}
+  }
+
+  Object.defineProperty(window, 'IntersectionObserver', {
+    writable: true,
+    value: MockIntersectionObserver,
+  })
+
+  // Mock ResizeObserver for components that use it
+  class MockResizeObserver {
+    observe = () => {}
+    unobserve = () => {}
+    disconnect = () => {}
+  }
+
+  Object.defineProperty(window, 'ResizeObserver', {
+    writable: true,
+    value: MockResizeObserver,
+  })
 }
-
-Object.defineProperty(window, 'IntersectionObserver', {
-  writable: true,
-  value: MockIntersectionObserver,
-})
-
-// Mock ResizeObserver for components that use it
-class MockResizeObserver {
-  observe = () => {}
-  unobserve = () => {}
-  disconnect = () => {}
-}
-
-Object.defineProperty(window, 'ResizeObserver', {
-  writable: true,
-  value: MockResizeObserver,
-})
