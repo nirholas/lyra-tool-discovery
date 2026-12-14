@@ -147,7 +147,7 @@ function Hero() {
                       className="flex items-start gap-2"
                     >
                       <span className="text-green-400">$</span>
-                      <span className="text-white">npx lyra-discover analyze-repo modelcontextprotocol/servers</span>
+                      <span className="text-white">npx @nirholas/lyra-tool-discovery analyze-repo modelcontextprotocol servers</span>
                     </motion.div>
                     
                     <motion.div

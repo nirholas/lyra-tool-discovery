@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { CodeBlock } from '@/components/ui/CodeBlock';
+import { SOCIAL_LINKS } from '@/lib/constants';
 
 function QuickStart() {
-  const installCommand = 'npm install -g lyra-tool-discovery';
+  const installCommand = 'npm install -g @nirholas/lyra-tool-discovery';
   
   const envSetup = `# Set up your AI provider (choose one)
 export OPENAI_API_KEY="your-openai-key"
@@ -15,13 +16,13 @@ export OPENAI_API_KEY="your-openai-key"
 export ANTHROPIC_API_KEY="your-anthropic-key"`;
 
   const firstCommand = `# Analyze a GitHub repository
-lyra-discover analyze-repo modelcontextprotocol/servers
+lyra-discover analyze-repo modelcontextprotocol servers
 
 # Or analyze an npm package
 lyra-discover analyze-npm @modelcontextprotocol/server-filesystem
 
-# Discover MCP tools across GitHub
-lyra-discover discover --source github --query "mcp server"`;
+# Discover MCP tools on GitHub and npm
+lyra-discover discover --sources github,npm --limit 5`;
 
   return (
     <section id="quickstart" className="py-24 relative overflow-hidden">
@@ -106,7 +107,7 @@ lyra-discover discover --source github --query "mcp server"`;
             className="mt-12 text-center"
           >
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/docs">
+              <Link href={SOCIAL_LINKS.docs} target="_blank" rel="noopener noreferrer">
                 <Button size="lg" rightIcon={<ArrowRight size={18} />}>
                   Read Full Documentation
                 </Button>

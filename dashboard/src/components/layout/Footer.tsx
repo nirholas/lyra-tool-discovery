@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { MessageCircle, Heart, ExternalLink } from 'lucide-react';
+import { Heart, ExternalLink } from 'lucide-react';
 import { GithubIcon, XIcon } from '@/components/ui/BrandIcons';
 import { cn } from '@/lib/utils';
 import { SOCIAL_LINKS } from '@/lib/constants';
@@ -12,18 +12,17 @@ const footerLinks = {
     { label: 'Features', href: '/#features' },
     { label: 'Templates', href: '/templates' },
     { label: 'Discover', href: '/discover' },
-    { label: 'Pricing', href: '#' },
+    { label: 'llm.energy', href: SOCIAL_LINKS.llmEnergy, external: true },
   ],
   resources: [
-    { label: 'Documentation', href: '/docs' },
-    { label: 'API Reference', href: '/docs/api' },
-    { label: 'CLI Guide', href: '/docs/cli' },
+    { label: 'Documentation', href: SOCIAL_LINKS.docs, external: true },
+    { label: 'API Reference', href: 'https://github.com/nirholas/lyra-tool-discovery/tree/main/docs/api', external: true },
+    { label: 'CLI Guide', href: 'https://github.com/nirholas/lyra-tool-discovery/tree/main/docs/cli', external: true },
     { label: 'Examples', href: 'https://github.com/nirholas/lyra-tool-discovery/tree/main/examples', external: true },
   ],
   community: [
     { label: 'GitHub', href: SOCIAL_LINKS.github, external: true },
-    { label: 'Discord', href: SOCIAL_LINKS.discord, external: true },
-    { label: 'Twitter', href: SOCIAL_LINKS.twitter, external: true },
+    { label: 'X', href: SOCIAL_LINKS.x, external: true },
     { label: 'Contributing', href: 'https://github.com/nirholas/lyra-tool-discovery/blob/main/CONTRIBUTING.md', external: true },
   ],
 };
@@ -62,23 +61,13 @@ function Footer() {
               </motion.a>
               <motion.a
                 whileHover={{ scale: 1.1, y: -2 }}
-                href={SOCIAL_LINKS.twitter}
+                href={SOCIAL_LINKS.x}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-                aria-label="Twitter"
+                aria-label="X"
               >
                 <XIcon size={18} />
-              </motion.a>
-              <motion.a
-                whileHover={{ scale: 1.1, y: -2 }}
-                href={SOCIAL_LINKS.discord}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-                aria-label="Discord"
-              >
-                <MessageCircle size={18} />
               </motion.a>
             </div>
           </div>
@@ -91,12 +80,15 @@ function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
+                    target={'external' in link ? '_blank' : undefined}
+                    rel={'external' in link ? 'noopener noreferrer' : undefined}
                     className={cn(
                       'text-sm text-muted-foreground hover:text-white',
                       'transition-colors inline-flex items-center gap-1'
                     )}
                   >
                     {link.label}
+                    {'external' in link && <ExternalLink size={10} />}
                   </Link>
                 </li>
               ))}

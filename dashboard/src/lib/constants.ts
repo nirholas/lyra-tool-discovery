@@ -20,7 +20,7 @@ export const TEMPLATES: Template[] = [
       template: 'basic',
       entry: './index.js',
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template basic',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'default',
@@ -43,7 +43,7 @@ export const TEMPLATES: Template[] = [
         enabled: true,
       },
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template default',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'markdown',
@@ -64,7 +64,7 @@ export const TEMPLATES: Template[] = [
       entry: './index.js',
       contentTypes: ['markdown', 'mdx'],
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template markdown',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'openapi',
@@ -85,7 +85,7 @@ export const TEMPLATES: Template[] = [
       spec: './openapi.yaml',
       baseUrl: 'https://api.example.com',
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template openapi',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'settings',
@@ -106,7 +106,7 @@ export const TEMPLATES: Template[] = [
       settingsSchema: './settings.schema.json',
       categories: ['general', 'advanced', 'experimental'],
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template settings',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'standalone',
@@ -127,7 +127,7 @@ export const TEMPLATES: Template[] = [
       entry: './index.js',
       isolated: true,
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template standalone',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'mcp-http',
@@ -153,7 +153,7 @@ export const TEMPLATES: Template[] = [
         execute: '/execute',
       },
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template mcp-http',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
   {
     id: 'mcp-stdio',
@@ -176,7 +176,7 @@ export const TEMPLATES: Template[] = [
       command: 'node',
       args: ['./server.js'],
     },
-    cliCommand: 'lyra-discover analyze-repo owner/repo --template mcp-stdio',
+    cliCommand: 'lyra-discover analyze-repo <owner> <repo>',
   },
 ];
 
@@ -193,8 +193,8 @@ export const NAV_LINKS: NavLink[] = [
 // Social links
 export const SOCIAL_LINKS = {
   github: 'https://github.com/nirholas/lyra-tool-discovery',
-  discord: '#', // placeholder
-  twitter: '#', // placeholder
+  docs: 'https://lyra-tool-discovery.modelcontextprotocol.name',
+  x: 'https://x.com/nichxbt',
   llmEnergy: 'https://llm.energy',
 };
 
