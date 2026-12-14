@@ -6,6 +6,53 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const GITHUB_API = 'https://api.github.com';
 const NPM_REGISTRY = 'https://registry.npmjs.org';
+const UPSTREAM_TIMEOUT_MS = 10_000;
+
+// GitHub owner and repository names, and npm package names. Checking them keeps
+// user input from changing the API path (e.g. "../user" with our token).
+const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+const GITHUB_REPO = /^[A-Za-z0-9._-]{1,100}$/;
+const NPM_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
+/** An upstream answered with a status we should pass on (404, 429, ...). */
+class UpstreamError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'UpstreamError';
+  }
+}
+
+function upstreamFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(url, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+}
+
+function upstreamStatusError(response: Response, notFound: string): UpstreamError {
+  if (response.status === 404) return new UpstreamError(notFound, 404);
+  if (response.status === 403 || response.status === 429) {
+    return new UpstreamError('Upstream rate limit reached. Try again in a few minutes.', 429);
+  }
+  return new UpstreamError(`Upstream request failed (${response.status})`, 502);
+}
+
+// Per-IP limit: each analysis makes up to 4 upstream calls on our token.
+const RATE_LIMIT = 20;
+const RATE_WINDOW_MS = 60_000;
+const hits = new Map<string, { count: number; start: number }>();
+
+function rateLimited(request: NextRequest): number | null {
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'local';
+  const now = Date.now();
+  if (hits.size > 10_000) {
+    for (const [key, entry] of hits) if (now - entry.start >= RATE_WINDOW_MS) hits.delete(key);
+  }
+  const entry = hits.get(ip);
+  if (!entry || now - entry.start >= RATE_WINDOW_MS) {
+    hits.set(ip, { count: 1, start: now });
+    return null;
+  }
+  entry.count++;
+  return entry.count > RATE_LIMIT ? Math.ceil((entry.start + RATE_WINDOW_MS - now) / 1000) : null;
+}
 
 interface AnalyzeRequest {
   url?: string;
@@ -102,19 +149,19 @@ async function analyzeGitHubRepo(owner: string, repo: string): Promise<AnalysisR
   }
 
   // Fetch repo metadata
-  const repoResponse = await fetch(`${GITHUB_API}/repos/${owner}/${repo}`, { headers });
+  const repoResponse = await upstreamFetch(`${GITHUB_API}/repos/${owner}/${repo}`, { headers });
   if (!repoResponse.ok) {
-    throw new Error(`Repository not found: ${owner}/${repo}`);
+    throw upstreamStatusError(repoResponse, `Repository not found: ${owner}/${repo}`);
   }
   const repoData = await repoResponse.json();
 
   // Try to fetch README and package.json in parallel
   const [readmeContent, packageJsonContent] = await Promise.all([
-    fetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/README.md`, { headers })
+    upstreamFetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/README.md`, { headers })
       .then(r => r.ok ? r.json() : null)
       .then(data => data?.content ? Buffer.from(data.content, 'base64').toString('utf-8') : null)
       .catch(() => null),
-    fetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/package.json`, { headers })
+    upstreamFetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/package.json`, { headers })
       .then(r => r.ok ? r.json() : null)
       .then(data => data?.content ? JSON.parse(Buffer.from(data.content, 'base64').toString('utf-8')) : null)
       .catch(() => null)
@@ -160,9 +207,9 @@ async function analyzeGitHubRepo(owner: string, repo: string): Promise<AnalysisR
  */
 async function analyzeNpmPackage(packageName: string): Promise<AnalysisResult> {
   // Fetch package metadata from npm registry
-  const response = await fetch(`${NPM_REGISTRY}/${encodeURIComponent(packageName)}`);
+  const response = await upstreamFetch(`${NPM_REGISTRY}/${packageName.replace('/', '%2F')}`);
   if (!response.ok) {
-    throw new Error(`Package not found: ${packageName}`);
+    throw upstreamStatusError(response, `Package not found: ${packageName}`);
   }
   const data = await response.json();
   
@@ -189,7 +236,7 @@ async function analyzeNpmPackage(packageName: string): Promise<AnalysisResult> {
   // Fetch download count from npm API
   let downloads: number | undefined;
   try {
-    const downloadsResponse = await fetch(`https://api.npmjs.org/downloads/point/last-month/${encodeURIComponent(packageName)}`);
+    const downloadsResponse = await upstreamFetch(`https://api.npmjs.org/downloads/point/last-month/${packageName}`);
     if (downloadsResponse.ok) {
       const downloadsData = await downloadsResponse.json();
       downloads = downloadsData.downloads;
@@ -262,41 +309,62 @@ function generateConfig(template: string, name: string, packageJson?: Record<str
 }
 
 export async function POST(request: NextRequest) {
+  const retryAfter = rateLimited(request);
+  if (retryAfter !== null) {
+    return NextResponse.json(
+      { error: `Too many requests. Try again in ${retryAfter} seconds.` },
+      { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+    );
+  }
+
+  let body: AnalyzeRequest;
   try {
-    const body: AnalyzeRequest = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Request body must be JSON' }, { status: 400 });
+  }
 
-    // Validate input
-    if (!body.url && !body.package) {
-      return NextResponse.json(
-        { error: 'Either "url" (GitHub repository) or "package" (npm package) is required' },
-        { status: 400 }
-      );
-    }
+  const url = typeof body?.url === 'string' ? body.url.trim() : '';
+  const pkg = typeof body?.package === 'string' ? body.package.trim().toLowerCase() : '';
 
+  if (!url && !pkg) {
+    return NextResponse.json(
+      { error: 'Either "url" (GitHub repository) or "package" (npm package) is required' },
+      { status: 400 }
+    );
+  }
+
+  try {
     let result: AnalysisResult;
 
-    if (body.url) {
-      // Parse GitHub URL
-      const match = body.url.match(/github\.com\/([^\/]+)\/([^\/\?#]+)/);
-      if (!match) {
+    if (url) {
+      const match = url.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i);
+      const owner = match?.[1];
+      const repo = match?.[2]?.replace(/\.git$/i, '');
+      if (!owner || !repo || !GITHUB_OWNER.test(owner) || !GITHUB_REPO.test(repo) || repo === '.' || repo === '..') {
         return NextResponse.json(
           { error: 'Invalid GitHub URL. Expected format: https://github.com/owner/repo' },
           { status: 400 }
         );
       }
-      const [, owner, repo] = match;
-      result = await analyzeGitHubRepo(owner, repo.replace('.git', ''));
+      result = await analyzeGitHubRepo(owner, repo);
     } else {
-      result = await analyzeNpmPackage(body.package!);
+      if (pkg.length > 214 || !NPM_NAME.test(pkg)) {
+        return NextResponse.json({ error: 'Invalid npm package name' }, { status: 400 });
+      }
+      result = await analyzeNpmPackage(pkg);
     }
 
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return NextResponse.json(
-      { error: `Analysis failed: ${message}` },
-      { status: 500 }
-    );
+    if (error instanceof UpstreamError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      return NextResponse.json({ error: 'The upstream service took too long to answer' }, { status: 504 });
+    }
+    console.error('Analysis failed:', error);
+    return NextResponse.json({ error: 'Analysis failed' }, { status: 500 });
   }
 }
 

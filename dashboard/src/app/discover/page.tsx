@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Package, Loader2, CheckCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { GithubIcon } from '@/components/ui/BrandIcons';
@@ -9,72 +9,83 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { CodeBlock } from '@/components/ui/CodeBlock';
-import { TEMPLATE_TYPE_COLORS } from '@/lib/constants';
+import { TEMPLATES, TEMPLATE_TYPE_COLORS } from '@/lib/constants';
 
 type AnalysisState = 'idle' | 'loading' | 'success' | 'error';
 
-interface MockResult {
+/** Response of POST /api/analyze. */
+interface AnalysisResult {
   source: 'github' | 'npm';
   name: string;
   template: string;
-  type: string;
   confidence: number;
-  description: string;
+  metadata: {
+    description?: string;
+    stars?: number;
+    downloads?: number;
+    lastUpdated?: string;
+    license?: string;
+    author?: string;
+    homepage?: string;
+  };
   config: Record<string, unknown>;
 }
+
+/** Accepts "owner/repo", "github.com/owner/repo" or a full URL. */
+function toGitHubUrl(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, '');
+  if (/github\.com\//i.test(trimmed)) return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return `https://github.com/${trimmed}`;
+}
+
+function templateType(template: string): string {
+  return template.startsWith('mcp') ? 'mcp' : template;
+}
+
+const numberFormat = new Intl.NumberFormat('en', { notation: 'compact' });
 
 export default function DiscoverPage() {
   const [inputValue, setInputValue] = useState('');
   const [inputType, setInputType] = useState<'github' | 'npm'>('github');
   const [analysisState, setAnalysisState] = useState<AnalysisState>('idle');
-  const [result, setResult] = useState<MockResult | null>(null);
+  const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef<AbortController | null>(null);
+
+  useEffect(() => () => inFlight.current?.abort(), []);
 
   const handleAnalyze = async () => {
-    if (!inputValue.trim()) return;
+    const value = inputValue.trim();
+    if (!value || analysisState === 'loading') return;
+
+    inFlight.current?.abort();
+    const controller = new AbortController();
+    inFlight.current = controller;
 
     setAnalysisState('loading');
     setResult(null);
     setError(null);
 
-    // Simulate API call with mock data
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-
-    // Mock result based on input
-    if (inputValue.toLowerCase().includes('error')) {
+    try {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inputType === 'github' ? { url: toGitHubUrl(value) } : { package: value }),
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data) {
+        throw new Error(data?.error || `Analysis failed (HTTP ${response.status})`);
+      }
+      setResult(data as AnalysisResult);
+      setAnalysisState('success');
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setError(err instanceof Error ? err.message : 'Analysis failed. Please try again.');
       setAnalysisState('error');
-      setError('Failed to analyze the repository. Please check the URL and try again.');
-      return;
+    } finally {
+      if (inFlight.current === controller) inFlight.current = null;
     }
-
-    const mockResult: MockResult = {
-      source: inputType,
-      name: inputType === 'github' 
-        ? inputValue.split('/').slice(-2).join('/') 
-        : inputValue,
-      template: 'mcp-stdio',
-      type: 'mcp',
-      confidence: 94,
-      description: 'MCP server implementation using stdio transport for local process communication.',
-      config: {
-        name: inputType === 'github' 
-          ? inputValue.split('/').pop() 
-          : inputValue,
-        version: '1.0.0',
-        template: 'mcp-stdio',
-        transport: 'stdio',
-        command: 'node',
-        args: ['./server.js'],
-        capabilities: {
-          tools: true,
-          resources: true,
-          prompts: false,
-        },
-      },
-    };
-
-    setResult(mockResult);
-    setAnalysisState('success');
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -95,7 +106,7 @@ export default function DiscoverPage() {
         >
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 mb-6">
             <Sparkles size={16} className="text-white/60" />
-            <span className="text-sm font-medium text-white/80">Interactive Demo</span>
+            <span className="text-sm font-medium text-white/80">Live analysis</span>
           </div>
           <h1 className="text-headline mb-4">
             <span className="gradient-text">Discover</span> MCP Tools
@@ -229,10 +240,10 @@ export default function DiscoverPage() {
                     </motion.div>
                     <h3 className="text-lg font-semibold text-white mb-2">Analyzing...</h3>
                     <p className="text-muted-foreground">
-                      AI is scanning the repository and determining the optimal template.
+                      Reading {inputType === 'github' ? 'repository' : 'package'} metadata and matching a plugin template.
                     </p>
                     <div className="mt-6 space-y-2">
-                      {['Fetching repository metadata', 'Analyzing code structure', 'Detecting patterns'].map(
+                      {[inputType === 'github' ? 'Fetching repository metadata' : 'Fetching package metadata', 'Reading README and package.json', 'Matching a template'].map(
                         (step, i) => (
                           <motion.div
                             key={step}
@@ -304,7 +315,7 @@ export default function DiscoverPage() {
                         </h3>
                         <p className="text-sm text-muted-foreground">{result.name}</p>
                       </div>
-                      <Badge className={cn(TEMPLATE_TYPE_COLORS[result.type])}>
+                      <Badge className={cn(TEMPLATE_TYPE_COLORS[templateType(result.template)] ?? TEMPLATE_TYPE_COLORS.default)}>
                         {result.template}
                       </Badge>
                     </div>
@@ -328,8 +339,31 @@ export default function DiscoverPage() {
                     {/* Description */}
                     <div className="mb-6">
                       <h4 className="text-sm font-semibold text-white mb-2">Description</h4>
-                      <p className="text-sm text-muted-foreground">{result.description}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {result.metadata.description ||
+                          TEMPLATES.find((t) => t.id === result.template)?.description ||
+                          'No description provided.'}
+                      </p>
                     </div>
+
+                    {/* Metadata */}
+                    <dl className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {[
+                        result.metadata.stars !== undefined && { label: 'Stars', value: numberFormat.format(result.metadata.stars) },
+                        result.metadata.downloads !== undefined && { label: 'Downloads / month', value: numberFormat.format(result.metadata.downloads) },
+                        result.metadata.license && { label: 'License', value: result.metadata.license },
+                        result.metadata.lastUpdated && { label: 'Last updated', value: new Date(result.metadata.lastUpdated).toLocaleDateString() },
+                        result.metadata.author && { label: 'Author', value: result.metadata.author },
+                      ]
+                        .filter((item): item is { label: string; value: string } => Boolean(item))
+                        .slice(0, 4)
+                        .map((item) => (
+                          <div key={item.label} className="p-3 rounded-lg bg-white/5 border border-white/10">
+                            <dt className="text-xs text-white/50">{item.label}</dt>
+                            <dd className="text-sm font-medium text-white truncate">{item.value}</dd>
+                          </div>
+                        ))}
+                    </dl>
 
                     {/* Generated Config */}
                     <div className="mb-6">
@@ -345,11 +379,14 @@ export default function DiscoverPage() {
                     {/* Note */}
                     <div className="p-4 rounded-xl bg-white/5 border border-white/10">
                       <p className="text-sm text-white/70">
-                        <strong>Note:</strong> This is a demo preview. For full functionality including
-                        real AI analysis and pipeline integration, use the CLI:
+                        <strong>Note:</strong> The web analysis matches templates from repository
+                        metadata. For AI analysis and pipeline integration, use the CLI:
                       </p>
-                      <code className="block mt-2 text-xs text-white/60 font-mono">
-                        npx lyra-discover analyze-{result.source === 'github' ? 'repo' : 'npm'} {result.name}
+                      <code className="block mt-2 text-xs text-white/60 font-mono break-all">
+                        npx @nirholas/lyra-tool-discovery{' '}
+                        {result.source === 'github'
+                          ? `analyze-repo ${result.name.replace('/', ' ')}`
+                          : `analyze-npm ${result.name}`}
                       </code>
                     </div>
                   </CardContent>
